@@ -16,6 +16,8 @@
         <class>cl.ucn.app.model.Vehiculo</class>
         <class>cl.ucn.app.model.Estacionamiento</class>
         <class>cl.ucn.app.model.ReservaEstacionamiento</class>
+        <class>cl.ucn.app.model.AutorizacionIngreso</class>
+        <class>cl.ucn.app.model.OcupacionEstacionamiento</class>
 
         <properties>
             <property name="jakarta.persistence.jdbc.driver" value="org.postgresql.Driver"/>

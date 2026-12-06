@@ -162,5 +162,16 @@ public class EstacionamientoRepository {
             em.close();
         }
     }
+
+    public boolean existeOcupacionActiva(EntityManager em, Long id) {
+
+        return !em.createQuery(
+                "SELECT o.id FROM OcupacionEstacionamiento o "
+                + "WHERE o.estacionamiento.id = :id "
+                + "AND o.fechaHoraSalida IS NULL", Long.class)
+                .setParameter("id", id)
+                .setMaxResults(1)
+                .getResultList().isEmpty();
+    }   
     
 }

@@ -82,7 +82,12 @@ public class EstacionamientoService {
                     throw new IllegalArgumentException(
                             "El estacionamiento tiene reservas pendientes o aprobadas que aún no terminan.");
                 }
-                // HU-06: comprobar la ocupación física antes de deshabilitar el espacio.
+                if (estacionamientoRepository.existeOcupacionActiva(
+                        em, estacionamientoId)) {
+
+                    throw new IllegalArgumentException(
+                            "El estacionamiento tiene una ocupación activa.");
+                }
             }
             estacionamiento.setHabilitado(habilitado);
             return estacionamiento;

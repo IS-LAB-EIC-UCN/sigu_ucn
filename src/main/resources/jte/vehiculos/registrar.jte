@@ -6,6 +6,7 @@
 @param String title
 @param String usuarioNombre
 @param boolean mostrarAccesoAdmin
+@param boolean mostrarAccesoIngreso
 @param String patente
 @param String error
 @param String mensaje
@@ -34,6 +35,16 @@
             @if(mostrarAccesoAdmin)
                 <p><a href="/estacionamientos/admin">Administrar espacios de estacionamiento</a></p>
             @endif
+
+            @if(mostrarAccesoIngreso)
+                <p>
+                    <a href="/estacionamientos/ingreso">
+                        Registrar ingreso de vehículos
+                    </a>
+                </p>
+            @endif
+
+            
 
             <div style="
                 display: grid;

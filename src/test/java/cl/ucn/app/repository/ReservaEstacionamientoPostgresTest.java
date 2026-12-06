@@ -92,6 +92,10 @@ class ReservaEstacionamientoPostgresTest {
                 + "INSERT INTO vehiculos(id,patente,usuario_id) VALUES (1,'ABCD12',1),(2,'EFGH34',1); "
                 + "INSERT INTO estacionamientos(id,codigo,habilitado,tipo) "
                 + "VALUES (1,'TEST-1',true,'COMUN'),(2,'TEST-2',true,'DOCENTES')");
+        execute("SELECT setval(pg_get_serial_sequence('roles', 'id'), 2)");
+
+        execute(Files.readString(MIGRATIONS.resolve(
+            "006_create_ocupaciones_estacionamiento.sql")));
         factory = Persistence.createEntityManagerFactory("siguPU", Map.of(
                 "jakarta.persistence.jdbc.url", url + "?currentSchema=" + schema + ",public&ApplicationName=" + schema,
                 "jakarta.persistence.jdbc.user", user,

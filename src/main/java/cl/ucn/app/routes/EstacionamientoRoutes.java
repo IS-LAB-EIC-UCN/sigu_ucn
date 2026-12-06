@@ -12,7 +12,11 @@ public final class EstacionamientoRoutes {
     }
 
     public static void register(JavalinConfig config) {
-        register(config, new AdminEstacionamientoController(), new ReservaEstacionamientoController());
+        register(config,
+                new AdminEstacionamientoController(),
+                new ReservaEstacionamientoController());
+
+        IngresoEstacionamientoRoutes.register(config);
     }
 
     static void register(JavalinConfig config, AdminEstacionamientoController adminController,
