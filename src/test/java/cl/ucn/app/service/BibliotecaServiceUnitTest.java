@@ -1,9 +1,12 @@
 package cl.ucn.app.service;
 
+import cl.ucn.app.controller.BibliotecaController;
+import cl.ucn.app.dto.EstadoLectorDTO;
 import cl.ucn.app.model.*;
 import cl.ucn.app.repository.*;
 import cl.ucn.app.util.IsbnValidator;
 import cl.ucn.app.util.RutValidator;
+import io.javalin.http.Context;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -33,29 +36,37 @@ public class BibliotecaServiceUnitTest {
     @Mock private CategoriaRepository categoriaRepository;
     @Mock private AutorRepository autorRepository;
 
+    private CatalogoService catalogoService;
+    private MultaService multaService;
+    private PrestamoService prestamoService;
+    private LectorService lectorService;
     private BibliotecaService bibliotecaService;
 
     @BeforeEach
     public void setUp() {
-        bibliotecaService = new BibliotecaServiceImpl(
-                libroRepository, ejemplarRepository, prestamoRepository,
-                lectorRepository, multaRepository, bibliotecarioRepository,
-                categoriaRepository, autorRepository
-        );
+        PoliticaMulta politicaMulta = new PoliticaMultaFija();
+        catalogoService = new CatalogoServiceImpl(
+                libroRepository, ejemplarRepository, categoriaRepository, autorRepository);
+        multaService = new MultaServiceImpl(
+                multaRepository, lectorRepository, prestamoRepository, politicaMulta);
+        prestamoService = new PrestamoServiceImpl(
+                prestamoRepository, ejemplarRepository, lectorRepository, bibliotecarioRepository, multaService);
+        lectorService = new LectorServiceImpl(lectorRepository);
+        bibliotecaService = new BibliotecaServiceImpl(catalogoService, prestamoService, multaService);
     }
 
     // -------------------------------------------------------------
-    // PRUEBAS DE SOLICITUD DE PRÉSTAMO (RN-01, RN-02, RN-07, RN-08)
+    // PRUEBAS DE SOLICITUD DE PRÉSTAMO (RN-01, RN-02, RN-04, RN-07, RN-08)
     // -------------------------------------------------------------
 
     @Test
-    @DisplayName("CP-01: Solicitar préstamo exitoso para lector habilitado y ejemplar disponible")
+    @DisplayName("CP-01: Solicitar préstamo exitoso para lector habilitado y ejemplar disponible (RF-04, RN-04)")
     void solicitarPrestamoExitoso() {
         Lector lector = new Lector("11.111.111-1", "Ana Estudiante", "ana@alumnos.ucn.cl", TipoLector.ESTUDIANTE);
         lector.setId(1L);
 
         Categoria cat = new Categoria("Informática");
-        Libro libro = new Libro("978-956-00-1111-1", "Clean Code", "Editorial", 2020, cat);
+        Libro libro = new Libro("9789560011111", "Clean Code", "Editorial", 2020, cat);
         Ejemplar ejemplar = new Ejemplar("EJ-001", "Piso 1", libro);
         ejemplar.setId(10L);
 
@@ -97,7 +108,7 @@ public class BibliotecaServiceUnitTest {
         lector.setId(1L);
 
         Categoria cat = new Categoria("Informática");
-        Libro libro = new Libro("978-956-00-1111-1", "Arquitectura", "Editorial", 2021, cat);
+        Libro libro = new Libro("9789560011111", "Arquitectura", "Editorial", 2021, cat);
         Ejemplar ejemplar = new Ejemplar("EJ-002", "Piso 2", libro);
         ejemplar.setId(20L);
         ejemplar.marcarPrestado();
@@ -119,7 +130,7 @@ public class BibliotecaServiceUnitTest {
         lector.setId(1L);
 
         Categoria cat = new Categoria("Matemáticas");
-        Libro libro = new Libro("978-956-00-2222-2", "Cálculo", "Editorial", 2019, cat);
+        Libro libro = new Libro("9789560022222", "Cálculo", "Editorial", 2019, cat);
         Ejemplar ejVencido = new Ejemplar("EJ-VENCIDO", "Piso 1", libro);
         ejVencido.setId(99L);
 
@@ -143,7 +154,7 @@ public class BibliotecaServiceUnitTest {
         lector.setId(1L);
 
         Categoria cat = new Categoria("Química");
-        Libro libro = new Libro("978-956-00-3333-3", "Química", "Editorial", 2020, cat);
+        Libro libro = new Libro("9789560033333", "Química", "Editorial", 2020, cat);
 
         LocalDate hoy = LocalDate.now();
         List<Prestamo> tresPrestamos = List.of(
@@ -162,17 +173,17 @@ public class BibliotecaServiceUnitTest {
     }
 
     // -------------------------------------------------------------
-    // PRUEBAS DE DEVOLUCIÓN Y MULTAS (RN-03, RN-04, RN-05, RN-06)
+    // PRUEBAS DE DEVOLUCIÓN Y MULTAS (RN-03, RN-05, RN-06)
     // -------------------------------------------------------------
 
     @Test
-    @DisplayName("CP-06: Registrar devolución a tiempo deja ejemplar disponible y no genera multa")
+    @DisplayName("CP-06: Registrar devolución a tiempo deja ejemplar disponible y no genera multa (RF-05, RF-06)")
     void registrarDevolucionATiempo() {
         Lector lector = new Lector("11.111.111-1", "Laura", "laura@ucn.cl", TipoLector.ESTUDIANTE);
         lector.setId(1L);
 
         Categoria cat = new Categoria("Historia");
-        Libro libro = new Libro("978-956-00-4444-4", "Historia", "Editorial", 2018, cat);
+        Libro libro = new Libro("9789560044444", "Historia", "Editorial", 2018, cat);
         Ejemplar ejemplar = new Ejemplar("EJ-HIST-01", "Piso 3", libro);
         ejemplar.setId(10L);
         ejemplar.marcarPrestado();
@@ -196,13 +207,13 @@ public class BibliotecaServiceUnitTest {
     }
 
     @Test
-    @DisplayName("CP-07: Devolución tardía genera multa por días de atraso y bloquea al lector (RN-03)")
+    @DisplayName("CP-07: Devolución tardía genera multa por días de atraso y bloquea al lector (RN-03, RN-05, RN-06)")
     void registrarDevolucionTardiaGeneraMultaYBloqueo() {
         Lector lector = new Lector("11.111.111-1", "Diego", "diego@ucn.cl", TipoLector.ESTUDIANTE);
         lector.setId(1L);
 
         Categoria cat = new Categoria("Física");
-        Libro libro = new Libro("978-956-00-5555-5", "Física Moderna", "Editorial", 2022, cat);
+        Libro libro = new Libro("9789560055555", "Física Moderna", "Editorial", 2022, cat);
         Ejemplar ejemplar = new Ejemplar("EJ-FIS-01", "Piso 2", libro);
         ejemplar.setId(15L);
         ejemplar.marcarPrestado();
@@ -220,7 +231,7 @@ public class BibliotecaServiceUnitTest {
 
         assertNotNull(devuelto.getMulta());
         assertEquals(3, devuelto.getMulta().getDiasAtraso());
-        assertEquals(1500L, devuelto.getMulta().getMonto()); // 3 * 500
+        assertEquals(1500L, devuelto.getMulta().getMonto());
         assertEquals(EstadoLector.BLOQUEADO, lector.getEstado());
 
         verify(multaRepository).save(any(Multa.class));
@@ -228,13 +239,13 @@ public class BibliotecaServiceUnitTest {
     }
 
     @Test
-    @DisplayName("CP-08: Devolución con ejemplar dañado marca estado en reparación")
+    @DisplayName("CP-08: Devolución con ejemplar dañado marca estado en reparación (RF-05)")
     void registrarDevolucionEjemplarDanado() {
         Lector lector = new Lector("11.111.111-1", "Sonia", "sonia@ucn.cl", TipoLector.DOCENTE);
         lector.setId(1L);
 
         Categoria cat = new Categoria("Arte");
-        Libro libro = new Libro("978-956-00-6666-6", "Arte Moderno", "Editorial", 2021, cat);
+        Libro libro = new Libro("9789560066666", "Arte Moderno", "Editorial", 2021, cat);
         Ejemplar ejemplar = new Ejemplar("EJ-ARTE-01", "Piso 1", libro);
         ejemplar.setId(25L);
         ejemplar.marcarPrestado();
@@ -253,14 +264,14 @@ public class BibliotecaServiceUnitTest {
     }
 
     @Test
-    @DisplayName("CP-09: Registrar pago de multa rehabilita al lector si no tiene otras deudas")
+    @DisplayName("CP-09: Registrar pago de multa rehabilita al lector solo si no quedan deudas pendientes (RN-06, HU-03)")
     void registrarPagoMultaHabilitaLector() {
         Lector lector = new Lector("11.111.111-1", "Andrés", "andres@ucn.cl", TipoLector.ESTUDIANTE);
         lector.setId(1L);
         lector.bloquear();
 
         Categoria cat = new Categoria("Biología");
-        Libro libro = new Libro("978-956-00-7777-7", "Biología Celular", "Editorial", 2020, cat);
+        Libro libro = new Libro("9789560077777", "Biología Celular", "Editorial", 2020, cat);
         Ejemplar ej = new Ejemplar("EJ-BIO-01", "Piso 1", libro);
         ej.setId(30L);
 
@@ -280,12 +291,8 @@ public class BibliotecaServiceUnitTest {
         verify(lectorRepository).update(lector);
     }
 
-    // -------------------------------------------------------------
-    // PRUEBAS DE REGISTRO Y VALIDACIÓN DE LIBROS E ISBN
-    // -------------------------------------------------------------
-
     @Test
-    @DisplayName("CP-10: Rechazar registro de libro con ISBN no válido")
+    @DisplayName("CP-10: Rechazar registro de libro con ISBN no válido (RNF-02)")
     void registrarLibroIsbnInvalido() {
         DatosInvalidosException ex = assertThrows(DatosInvalidosException.class, () ->
                 bibliotecaService.registrarLibroConEjemplares(
@@ -318,15 +325,131 @@ public class BibliotecaServiceUnitTest {
     }
 
     @Test
-    @DisplayName("CP-12: Validar algoritmo de RUT chileno con Módulo 11 (RutValidator)")
+    @DisplayName("CP-12: Validar algoritmo de RUT chileno con Módulo 11 (RutValidator, RNF-02)")
     void validarRutChileno() {
         assertTrue(RutValidator.esValido("11.111.111-1"));
         assertTrue(RutValidator.esValido("21.653.611-8"));
         assertTrue(RutValidator.esValido("216536118"));
 
-        assertFalse(RutValidator.esValido("11.111.111-9")); // DV incorrecto
+        assertFalse(RutValidator.esValido("11.111.111-9"));
         assertFalse(RutValidator.esValido("abc"));
         assertFalse(RutValidator.esValido(""));
         assertFalse(RutValidator.esValido(null));
+    }
+
+    // -------------------------------------------------------------
+    // PRUEBAS FASE 3: RF-09, RF-10, RF-12, SOLID (OCP/LSP) Y RNF-01/06
+    // -------------------------------------------------------------
+
+    @Test
+    @DisplayName("CP-13: Impedir dar de baja un ejemplar PRESTADO y permitir reintegrar reparado (RF-10, RN-09, HU-07a)")
+    void gestionarEstadoEjemplarRespetaRN09() {
+        Categoria cat = new Categoria("Software");
+        Libro libro = new Libro("9780132350884", "Clean Code", "Prentice", 2008, cat);
+
+        Ejemplar prestado = new Ejemplar("EJ-P1", "A1", libro);
+        prestado.setId(10L);
+        prestado.marcarPrestado();
+
+        Ejemplar enReparacion = new Ejemplar("EJ-R1", "A1", libro);
+        enReparacion.setId(11L);
+        enReparacion.marcarEnReparacion();
+
+        when(ejemplarRepository.findById(10L)).thenReturn(Optional.of(prestado));
+        when(ejemplarRepository.findById(11L)).thenReturn(Optional.of(enReparacion));
+
+        ReglaNegocioException ex = assertThrows(ReglaNegocioException.class, () ->
+                catalogoService.darDeBajaEjemplar(10L));
+        assertEquals("RN-09", ex.getCodigoRegla());
+
+        Ejemplar reintegrado = catalogoService.reintegrarEjemplarDisponible(11L);
+        assertEquals(EstadoEjemplar.DISPONIBLE, reintegrado.getEstado());
+        verify(ejemplarRepository).update(enReparacion);
+    }
+
+    @Test
+    @DisplayName("CP-14: Rechazar edición de libro sin autores o sin categoría (RF-10, RN-11, HU-07b)")
+    void editarLibroSinAutoresOCategoriaFallaRN11() {
+        ReglaNegocioException exSinAutores = assertThrows(ReglaNegocioException.class, () ->
+                catalogoService.editarLibro(1L, "Título Editado", "Editorial", 2024, 1L, Collections.emptyList()));
+        assertEquals("RN-11", exSinAutores.getCodigoRegla());
+
+        ReglaNegocioException exSinCat = assertThrows(ReglaNegocioException.class, () ->
+                catalogoService.editarLibro(1L, "Título Editado", "Editorial", 2024, null, List.of(1L)));
+        assertEquals("RN-11", exSinCat.getCodigoRegla());
+    }
+
+    @Test
+    @DisplayName("CP-15: Validar rango de fechas en consulta de historial (RF-09, RNF-02)")
+    void consultarHistorialConRangoFechasInvalido() {
+        LocalDate desde = LocalDate.of(2026, 10, 20);
+        LocalDate hasta = LocalDate.of(2026, 10, 10);
+
+        DatosInvalidosException ex = assertThrows(DatosInvalidosException.class, () ->
+                prestamoService.consultarHistorial(1L, null, EstadoPrestamo.DEVUELTO, desde, hasta));
+        assertEquals("fechaDesde", ex.getCampo());
+    }
+
+    @Test
+    @DisplayName("CP-16: Consultar estado del lector calcula total adeudado correctamente (RF-12, HU-09)")
+    void consultarEstadoLectorCalculaTotalAdeudado() {
+        Lector lector = new Lector("33.333.333-3", "Estudiante Demo", "estudiante@sigu.cl", TipoLector.ESTUDIANTE);
+        lector.setId(3L);
+        lector.bloquear();
+
+        Multa m1 = new Multa(new Prestamo(), 3, 1500L, LocalDate.now());
+        Multa m2 = new Multa(new Prestamo(), 2, 1000L, LocalDate.now());
+
+        when(lectorRepository.findById(3L)).thenReturn(Optional.of(lector));
+        when(prestamoRepository.findByLectorIdAndEstado(3L, EstadoPrestamo.ACTIVO)).thenReturn(Collections.emptyList());
+        when(multaRepository.findByLectorIdAndEstado(3L, EstadoMulta.PENDIENTE)).thenReturn(List.of(m1, m2));
+
+        EstadoLectorDTO estado = multaService.consultarEstadoLector(3L);
+        assertEquals(2500L, estado.getTotalAdeudado());
+        assertEquals(2, estado.getMultasPendientes().size());
+        assertFalse(estado.getLector().estaHabilitado());
+    }
+
+    @Test
+    @DisplayName("CP-17: Sustitución polimórfica de PoliticaMulta respeta OCP y LSP (Sección 9 SOLID)")
+    void politicaMultaPolimorfismoOcpLsp() {
+        PoliticaMulta politicaPorDefecto = new PoliticaMultaFija();
+        PoliticaMulta politicaPersonalizada = dias -> dias <= 0 ? 0L : dias * 1000L;
+
+        assertEquals(0L, politicaPorDefecto.calcularMonto(0));
+        assertEquals(0L, politicaPorDefecto.calcularMonto(-2));
+        assertEquals(1500L, politicaPorDefecto.calcularMonto(3));
+
+        MultaService servicioConOtraPolitica = new MultaServiceImpl(
+                multaRepository, lectorRepository, prestamoRepository, politicaPersonalizada);
+
+        Lector lector = new Lector("11.111.111-1", "Test", "test@sigu.cl", TipoLector.ESTUDIANTE);
+        Prestamo prestamo = new Prestamo(lector, new Ejemplar(), LocalDate.of(2026, 5, 1), LocalDate.of(2026, 5, 8));
+        prestamo.registrarDevolucion(LocalDate.of(2026, 5, 10)); // 2 días atraso
+
+        Multa multa = servicioConOtraPolitica.generarMultaPorAtraso(prestamo, LocalDate.of(2026, 5, 10));
+        assertEquals(2000L, multa.getMonto());
+    }
+
+    @Test
+    @DisplayName("CP-18: Controlador bloquea devolución de un Lector con HTTP 403 y formatea HTTP 409 (RNF-01, RNF-06)")
+    void seguridadControlador403YErrores409() {
+        BibliotecaController controller = new BibliotecaController(
+                catalogoService, prestamoService, multaService, lectorService);
+        Context ctx = mock(Context.class);
+
+        when(ctx.sessionAttribute("usuarioNombre")).thenReturn("Estudiante Demo");
+        when(ctx.sessionAttribute("usuarioRol")).thenReturn("ESTUDIANTE");
+
+        AccesoDenegadoException ex403 = assertThrows(AccesoDenegadoException.class, () ->
+                controller.registrarDevolucion(ctx));
+        assertEquals(403, ex403.getStatusCode());
+
+        // Verificar que el manejador de RNF-06 responde HTTP 409 con el ID de la regla y sin trazas internas
+        when(ctx.header("Accept")).thenReturn("application/json");
+        when(ctx.status(409)).thenReturn(ctx);
+        controller.manejarReglaNegocio(new ReglaNegocioException("RN-08", "Límite alcanzado"), ctx);
+        verify(ctx).status(409);
+        verify(ctx).result("[RN-08] Límite alcanzado");
     }
 }

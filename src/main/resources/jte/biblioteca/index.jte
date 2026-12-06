@@ -5,6 +5,7 @@
 @import cl.ucn.app.model.Multa
 @import cl.ucn.app.model.Categoria
 @import cl.ucn.app.model.Autor
+@import java.time.LocalDate
 @import java.util.List
 @import java.util.Collections
 
@@ -17,6 +18,8 @@
 @param Lector lector = null
 @param List<Prestamo> prestamosActivos = null
 @param List<Multa> multasPendientes = null
+@param long totalAdeudado = 0L
+@param LocalDate hoy = LocalDate.now()
 @param List<Categoria> categorias = Collections.emptyList()
 @param List<Autor> autores = Collections.emptyList()
 @param List<Lector> lectoresRegistrados = Collections.emptyList()
@@ -31,6 +34,15 @@ content = @`
         <h1>Sistema de Gestión de Biblioteca (Grupo 2)</h1>
         <p>Rol activo: <strong>${usuarioRol}</strong></p>
 
+        <nav class="biblio-subnav">
+            <a href="/biblioteca" class="active">Inicio y Catálogo</a>
+            <a href="/biblioteca/historial">Historial de Préstamos</a>
+            @if(esBibliotecario)
+                <a href="/biblioteca/catalogo">Administrar Catálogo</a>
+                <a href="/biblioteca/lectores/estado">Estado de Lector y Multas</a>
+            @endif
+        </nav>
+
         @if(mensajeExito != null)
             <div class="alert-success">${mensajeExito}</div>
         @endif
@@ -39,14 +51,17 @@ content = @`
             <div class="info-card" style="margin-bottom: 20px; border-left: 5px solid #1f3b73;">
                 <h3>Mi Estado de Lector (CU-09 / RF-12)</h3>
                 <p><strong>Nombre:</strong> ${lector.getNombre()} | <strong>RUT:</strong> ${lector.getRut()} | <strong>Tipo:</strong> ${lector.getTipo().name()} (Plazo: ${lector.getTipo().getDiasPlazo()} días, Límite: ${lector.getTipo().getMaxPrestamos()} préstamos)</p>
-                <p><strong>Estado:</strong> 
+                <p>
+                    <strong>Estado:</strong>
                     @if(lector.estaHabilitado())
-                        <span style="color: green; font-weight: bold;">HABILITADO</span>
+                        <span class="badge badge-ok">HABILITADO</span>
                     @else
-                        <span style="color: red; font-weight: bold;">BLOQUEADO</span> (Debe regularizar multas pendientes)
+                        <span class="badge badge-danger">BLOQUEADO</span> (Debe regularizar multas pendientes en el mesón)
                     @endif
+                    &nbsp;|&nbsp;
+                    <strong>Total adeudado:</strong> $${totalAdeudado}
                 </p>
-                
+
                 @if(multasPendientes != null && !multasPendientes.isEmpty())
                     <h4 style="color: #8f1d1d; margin-top: 10px;">Multas Pendientes</h4>
                     <ul>
@@ -61,8 +76,11 @@ content = @`
                     <ul>
                         @for(Prestamo p : prestamosActivos)
                             <li>
-                                <strong>${p.getEjemplar().getLibro().getTitulo()}</strong> (${p.getEjemplar().getCodigoInventario()}) - 
+                                <strong>${p.getEjemplar().getLibro().getTitulo()}</strong> (${p.getEjemplar().getCodigoInventario()}) -
                                 Fecha límite: ${p.getFechaLimite().toString()}
+                                @if(p.estaVencido(hoy))
+                                    <span class="badge badge-danger">VENCIDO</span>
+                                @endif
                             </li>
                         @endfor
                     </ul>
@@ -148,7 +166,7 @@ content = @`
                     <form method="POST" action="/biblioteca/devoluciones" style="margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid #eee;">
                         <div class="form-group">
                             <label>Código de Inventario devuelto:</label>
-                            <input type="text" name="codigoInventario" placeholder="Ej: EJ-CC-001" required />
+                            <input type="text" name="codigoInventario" placeholder="Ej: EJ-RF-001" required />
                         </div>
                         <div class="form-group">
                             <label>
@@ -171,29 +189,34 @@ content = @`
             @if(lectoresRegistrados != null && !lectoresRegistrados.isEmpty())
                 <div class="info-card" style="margin-bottom: 25px;">
                     <h3>Lectores Registrados en el Sistema</h3>
-                    <table style="width: 100%; border-collapse: collapse; text-align: left;">
+                    <table class="biblio-table">
                         <thead>
-                            <tr style="border-bottom: 2px solid #ddd; background: #fafafa;">
-                                <th style="padding: 8px;">RUT</th>
-                                <th style="padding: 8px;">Nombre</th>
-                                <th style="padding: 8px;">Correo</th>
-                                <th style="padding: 8px;">Tipo</th>
-                                <th style="padding: 8px;">Estado</th>
+                            <tr>
+                                <th>RUT</th>
+                                <th>Nombre</th>
+                                <th>Correo</th>
+                                <th>Tipo</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
                             </tr>
                         </thead>
                         <tbody>
                             @for(Lector l : lectoresRegistrados)
-                                <tr style="border-bottom: 1px solid #eee;">
-                                    <td style="padding: 8px;">${l.getRut()}</td>
-                                    <td style="padding: 8px;">${l.getNombre()}</td>
-                                    <td style="padding: 8px;">${l.getCorreo()}</td>
-                                    <td style="padding: 8px;">${l.getTipo().name()}</td>
-                                    <td style="padding: 8px;">
+                                <tr>
+                                    <td>${l.getRut()}</td>
+                                    <td>${l.getNombre()}</td>
+                                    <td>${l.getCorreo()}</td>
+                                    <td>${l.getTipo().name()}</td>
+                                    <td>
                                         @if(l.estaHabilitado())
-                                            <span style="color: green; font-weight: bold;">HABILITADO</span>
+                                            <span class="badge badge-ok">HABILITADO</span>
                                         @else
-                                            <span style="color: red; font-weight: bold;">BLOQUEADO</span>
+                                            <span class="badge badge-danger">BLOQUEADO</span>
                                         @endif
+                                    </td>
+                                    <td>
+                                        <a class="btn-sm" href="/biblioteca/lectores/estado?rut=${l.getRut()}">Estado y Multas</a>
+                                        <a class="btn-sm" href="/biblioteca/historial?rut=${l.getRut()}">Historial</a>
                                     </td>
                                 </tr>
                             @endfor
@@ -210,15 +233,15 @@ content = @`
                 <button type="submit" class="primary-btn" style="width: auto;">Buscar</button>
             </form>
 
-            <table style="width: 100%; border-collapse: collapse; text-align: left;">
+            <table class="biblio-table">
                 <thead>
-                    <tr style="border-bottom: 2px solid #ddd; background: #fafafa;">
-                        <th style="padding: 10px;">ISBN</th>
-                        <th style="padding: 10px;">Título</th>
-                        <th style="padding: 10px;">Autor(es)</th>
-                        <th style="padding: 10px;">Categoría</th>
-                        <th style="padding: 10px;">Disponibilidad</th>
-                        <th style="padding: 10px;">Acción</th>
+                    <tr>
+                        <th>ISBN</th>
+                        <th>Título</th>
+                        <th>Autor(es)</th>
+                        <th>Categoría</th>
+                        <th>Disponibilidad</th>
+                        <th>Acción</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -228,30 +251,32 @@ content = @`
                         </tr>
                     @else
                         @for(Libro libro : libros)
-                            <tr style="border-bottom: 1px solid #eee;">
-                                <td style="padding: 10px;">${libro.getIsbn()}</td>
-                                <td style="padding: 10px;"><strong>${libro.getTitulo()}</strong> (${libro.getAnioPublicacion()})</td>
-                                <td style="padding: 10px;">
+                            <tr>
+                                <td>${libro.getIsbn()}</td>
+                                <td><strong>${libro.getTitulo()}</strong> (${libro.getAnioPublicacion()})</td>
+                                <td>
                                     @for(Autor a : libro.getAutores())
-                                        <span>${a.getNombre()}</span>
+                                        <div>${a.getNombre()}</div>
                                     @endfor
                                 </td>
-                                <td style="padding: 10px;">${libro.getCategoria().getNombre()}</td>
-                                <td style="padding: 10px;">${libro.contarDisponibles()} disponibles</td>
-                                <td style="padding: 10px;">
+                                <td>${libro.getCategoria().getNombre()}</td>
+                                <td>${libro.contarDisponibles()} disponibles</td>
+                                <td>
                                     @if(!esBibliotecario && libro.contarDisponibles() > 0 && lector != null && lector.estaHabilitado())
                                         @for(Ejemplar ej : libro.getEjemplares())
                                             @if(ej.estaDisponible())
-                                                <form method="POST" action="/biblioteca/prestamos" style="display:inline;">
+                                                <form method="POST" action="/biblioteca/prestamos" style="display:inline-block; margin-bottom:4px;">
                                                     <input type="hidden" name="ejemplarId" value="${ej.getId()}" />
-                                                    <button type="submit" class="primary-btn" style="padding: 4px 8px; font-size: 0.85rem; width: auto;">Solicitar (${ej.getCodigoInventario()})</button>
+                                                    <button type="submit" class="btn-sm">Solicitar (${ej.getCodigoInventario()})</button>
                                                 </form>
                                             @endif
                                         @endfor
                                     @elseif(!esBibliotecario && lector != null && !lector.estaHabilitado())
-                                        <span style="color: red; font-size: 0.85rem;">Bloqueado por multas</span>
+                                        <span class="badge badge-danger">Bloqueado por multas</span>
+                                    @elseif(esBibliotecario)
+                                        <a class="btn-sm" href="/biblioteca/catalogo?q=${libro.getTitulo()}">Administrar</a>
                                     @else
-                                        <span style="color: #888; font-size: 0.85rem;">-</span>
+                                        <span style="color: #888; font-size: 0.85rem;">Sin disponibles</span>
                                     @endif
                                 </td>
                             </tr>

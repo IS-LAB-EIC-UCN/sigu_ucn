@@ -9,4 +9,5 @@ public interface CategoriaRepository {
     Optional<Categoria> findByNombre(String nombre);
     List<Categoria> findAll();
     Categoria save(Categoria categoria);
+    void update(Categoria categoria);
 }

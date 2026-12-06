@@ -1,16 +1,22 @@
 package cl.ucn.app.controller;
 
+import cl.ucn.app.dto.EstadoLectorDTO;
 import cl.ucn.app.model.*;
 import cl.ucn.app.service.*;
 import io.javalin.http.Context;
 
 import java.time.LocalDate;
-import java.util.Collections;
+import java.time.format.DateTimeParseException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+/**
+ * Controlador principal de operaciones de mesón, préstamos, devoluciones, historial y estado de lectores.
+ * Depende de interfaces segregadas ({@link CatalogoService}, {@link PrestamoService},
+ * {@link MultaService}, {@link LectorService}) inyectadas por constructor (DIP, ISP).
+ */
 public class BibliotecaController {
 
     private static final Map<String, String> MENSAJES_EXITO = Map.of(
@@ -21,83 +27,85 @@ public class BibliotecaController {
             "pago", "Pago de multa registrado. Si no quedan multas pendientes, el lector fue habilitado."
     );
 
-    private final BibliotecaService bibliotecaService;
+    private final CatalogoService catalogoService;
+    private final PrestamoService prestamoService;
+    private final MultaService multaService;
     private final LectorService lectorService;
 
-    public BibliotecaController(BibliotecaService bibliotecaService, LectorService lectorService) {
-        this.bibliotecaService = bibliotecaService;
+    public BibliotecaController(CatalogoService catalogoService, PrestamoService prestamoService,
+                                MultaService multaService, LectorService lectorService) {
+        this.catalogoService = catalogoService;
+        this.prestamoService = prestamoService;
+        this.multaService = multaService;
         this.lectorService = lectorService;
     }
 
-    private void exigirSesion(Context ctx) {
-        if (ctx.sessionAttribute("usuarioNombre") == null) {
-            throw new AccesoDenegadoException(401, "Debe iniciar sesión para acceder al módulo de Biblioteca.");
-        }
-    }
-
-    private void exigirRolBibliotecario(Context ctx) {
-        exigirSesion(ctx);
-        if (!esBibliotecario(ctx)) {
-            throw new AccesoDenegadoException(403, "Acceso denegado: operación exclusiva para Bibliotecario.");
-        }
-    }
-
-    private boolean esBibliotecario(Context ctx) {
-        String rol = ctx.sessionAttribute("usuarioRol");
-        return "ADMIN".equalsIgnoreCase(rol);
-    }
-
     public void showIndex(Context ctx) {
-        if (ctx.sessionAttribute("usuarioNombre") == null) {
-            ctx.status(401);
-            ctx.redirect("/login");
-            return;
-        }
+        if (BibliotecaAuthHelper.redirigirSiNoAutenticado(ctx)) return;
 
         String q = ctx.queryParam("q");
-        List<Libro> libros = bibliotecaService.buscarLibros(q);
+        List<Libro> libros = catalogoService.buscarLibros(q);
         Map<String, Object> model = construirModeloBase(ctx, libros, q);
         cargarDatosActorEnModelo(ctx, model);
 
         ctx.render("biblioteca/index.jte", model);
     }
 
-    private Map<String, Object> construirModeloBase(Context ctx, List<Libro> libros, String q) {
+    public void showHistorial(Context ctx) {
+        if (BibliotecaAuthHelper.redirigirSiNoAutenticado(ctx)) return;
+
+        boolean esBiblio = BibliotecaAuthHelper.esBibliotecario(ctx);
+        String rutFiltro = esBiblio ? ctx.queryParam("rut") : null;
+        String codigoFiltro = esBiblio ? ctx.queryParam("codigo") : null;
+        EstadoPrestamo estado = parsearEstadoOpcional(ctx.queryParam("estado"));
+        LocalDate fechaDesde = parsearFechaOpcional(ctx.queryParam("fechaDesde"), "fechaDesde");
+        LocalDate fechaHasta = parsearFechaOpcional(ctx.queryParam("fechaHasta"), "fechaHasta");
+
+        Long lectorId = resolverLectorIdParaHistorial(ctx, esBiblio, rutFiltro);
+        List<Prestamo> prestamos = (lectorId != null && lectorId == -1L)
+                ? List.of()
+                : prestamoService.consultarHistorial(lectorId, codigoFiltro, estado, fechaDesde, fechaHasta);
+
         Map<String, Object> model = new HashMap<>();
-        model.put("title", "Módulo de Biblioteca - SIGU-UCN");
+        model.put("title", "Historial de Préstamos - SIGU-UCN");
         model.put("usuarioNombre", ctx.sessionAttribute("usuarioNombre"));
         model.put("usuarioRol", ctx.sessionAttribute("usuarioRol"));
-        model.put("esBibliotecario", esBibliotecario(ctx));
-        model.put("libros", libros);
-        model.put("busqueda", q != null ? q : "");
+        model.put("esBibliotecario", esBiblio);
+        model.put("prestamos", prestamos);
+        model.put("rutFiltro", rutFiltro != null ? rutFiltro : "");
+        model.put("codigoFiltro", codigoFiltro != null ? codigoFiltro : "");
+        model.put("estadoFiltro", estado != null ? estado.name() : "");
+        model.put("fechaDesde", ctx.queryParam("fechaDesde") != null ? ctx.queryParam("fechaDesde") : "");
+        model.put("fechaHasta", ctx.queryParam("fechaHasta") != null ? ctx.queryParam("fechaHasta") : "");
+        model.put("hoy", LocalDate.now());
+
+        ctx.render("biblioteca/historial.jte", model);
+    }
+
+    public void showEstadoLector(Context ctx) {
+        if (BibliotecaAuthHelper.redirigirSiNoAutenticado(ctx)) return;
+        BibliotecaAuthHelper.exigirRolBibliotecario(ctx);
+
+        String rut = ctx.queryParam("rut");
+        EstadoLectorDTO estado = (rut != null && !rut.isBlank())
+                ? multaService.consultarEstadoLectorPorRut(rut)
+                : null;
+
+        Map<String, Object> model = new HashMap<>();
+        model.put("title", "Estado del Lector y Multas - SIGU-UCN");
+        model.put("usuarioNombre", ctx.sessionAttribute("usuarioNombre"));
+        model.put("usuarioRol", ctx.sessionAttribute("usuarioRol"));
+        model.put("esBibliotecario", true);
+        model.put("rutBuscado", rut != null ? rut : "");
+        model.put("estadoLector", estado);
         model.put("mensajeExito", obtenerMensajeExito(ctx.queryParam("success")));
-        return model;
-    }
+        model.put("hoy", LocalDate.now());
 
-    private String obtenerMensajeExito(String clave) {
-        return clave == null ? null : MENSAJES_EXITO.get(clave);
-    }
-
-    private void cargarDatosActorEnModelo(Context ctx, Map<String, Object> model) {
-        if (esBibliotecario(ctx)) {
-            model.put("categorias", bibliotecaService.listarCategorias());
-            model.put("autores", bibliotecaService.listarAutores());
-            model.put("lectoresRegistrados", lectorService.listarTodos());
-            return;
-        }
-        String correo = ctx.sessionAttribute("usuarioCorreo");
-        if (correo != null) {
-            Optional<Lector> lectorOpt = lectorService.buscarPorCorreo(correo);
-            lectorOpt.ifPresent(lector -> {
-                model.put("lector", lector);
-                model.put("prestamosActivos", bibliotecaService.consultarPrestamosActivos(lector.getId()));
-                model.put("multasPendientes", bibliotecaService.consultarMultasPendientes(lector.getId()));
-            });
-        }
+        ctx.render("biblioteca/estado-lector.jte", model);
     }
 
     public void registrarLector(Context ctx) {
-        exigirRolBibliotecario(ctx);
+        BibliotecaAuthHelper.exigirRolBibliotecario(ctx);
 
         String rut = ctx.formParam("rut");
         String nombre = ctx.formParam("nombre");
@@ -108,37 +116,20 @@ public class BibliotecaController {
         ctx.redirect("/biblioteca?success=lector");
     }
 
-    public void registrarLibro(Context ctx) {
-        exigirRolBibliotecario(ctx);
-
-        String isbn = ctx.formParam("isbn");
-        String titulo = ctx.formParam("titulo");
-        String editorial = ctx.formParam("editorial");
-        int anio = parsearLongObligatorio(ctx.formParam("anio"), "anio").intValue();
-        Long categoriaId = parsearLongObligatorio(ctx.formParam("categoriaId"), "categoriaId");
-        Long autorId = parsearLongObligatorio(ctx.formParam("autorId"), "autorId");
-        int cantidad = parsearLongObligatorio(ctx.formParam("cantidad"), "cantidad").intValue();
-        String ubicacion = ctx.formParam("ubicacion");
-
-        bibliotecaService.registrarLibroConEjemplares(
-                isbn, titulo, editorial, anio, categoriaId, Collections.singletonList(autorId), cantidad, ubicacion);
-        ctx.redirect("/biblioteca?success=libro");
-    }
-
     public void solicitarPrestamo(Context ctx) {
-        exigirSesion(ctx);
+        BibliotecaAuthHelper.exigirSesion(ctx);
 
         String correo = ctx.sessionAttribute("usuarioCorreo");
         Lector lector = lectorService.buscarPorCorreo(correo)
                 .orElseThrow(() -> new DatosInvalidosException("usuario", "El usuario actual no está registrado como lector."));
 
-        Long ejemplarId = parsearLongObligatorio(ctx.formParam("ejemplarId"), "ejemplarId");
-        bibliotecaService.solicitarPrestamo(lector.getId(), ejemplarId, LocalDate.now());
+        Long ejemplarId = BibliotecaAuthHelper.parsearLongObligatorio(ctx.formParam("ejemplarId"), "ejemplarId");
+        prestamoService.solicitarPrestamo(lector.getId(), ejemplarId, LocalDate.now());
         ctx.redirect("/biblioteca?success=prestamo");
     }
 
     public void registrarDevolucion(Context ctx) {
-        exigirRolBibliotecario(ctx);
+        BibliotecaAuthHelper.exigirRolBibliotecario(ctx);
 
         String codigoInventario = ctx.formParam("codigoInventario");
         if (codigoInventario == null || codigoInventario.isBlank()) {
@@ -146,19 +137,25 @@ public class BibliotecaController {
         }
         boolean danado = "true".equalsIgnoreCase(ctx.formParam("danado"));
         String correo = ctx.sessionAttribute("usuarioCorreo");
-        Long bibliotecarioId = bibliotecaService.buscarBibliotecarioPorCorreo(correo)
+        Long bibliotecarioId = prestamoService.buscarBibliotecarioPorCorreo(correo)
                 .map(Bibliotecario::getId)
                 .orElse(null);
 
-        bibliotecaService.registrarDevolucion(codigoInventario.trim(), LocalDate.now(), danado, bibliotecarioId);
+        prestamoService.registrarDevolucion(codigoInventario.trim(), LocalDate.now(), danado, bibliotecarioId);
         ctx.redirect("/biblioteca?success=devolucion");
     }
 
     public void registrarPagoMulta(Context ctx) {
-        exigirRolBibliotecario(ctx);
+        BibliotecaAuthHelper.exigirRolBibliotecario(ctx);
 
-        Long multaId = parsearLongObligatorio(ctx.formParam("multaId"), "multaId");
-        bibliotecaService.registrarPagoMulta(multaId, LocalDate.now());
+        Long multaId = BibliotecaAuthHelper.parsearLongObligatorio(ctx.formParam("multaId"), "multaId");
+        multaService.registrarPagoMulta(multaId, LocalDate.now());
+
+        String rutRetorno = ctx.formParam("rutRetorno");
+        if (rutRetorno != null && !rutRetorno.isBlank()) {
+            ctx.redirect("/biblioteca/lectores/estado?rut=" + rutRetorno.trim() + "&success=pago");
+            return;
+        }
         ctx.redirect("/biblioteca?success=pago");
     }
 
@@ -177,10 +174,58 @@ public class BibliotecaController {
         responderError(ctx, e.getStatusCode(), titulo, null, e.getMessage(), e.getMessage());
     }
 
+    private Map<String, Object> construirModeloBase(Context ctx, List<Libro> libros, String q) {
+        Map<String, Object> model = new HashMap<>();
+        model.put("title", "Módulo de Biblioteca - SIGU-UCN");
+        model.put("usuarioNombre", ctx.sessionAttribute("usuarioNombre"));
+        model.put("usuarioRol", ctx.sessionAttribute("usuarioRol"));
+        model.put("esBibliotecario", BibliotecaAuthHelper.esBibliotecario(ctx));
+        model.put("libros", libros);
+        model.put("busqueda", q != null ? q : "");
+        model.put("mensajeExito", obtenerMensajeExito(ctx.queryParam("success")));
+        return model;
+    }
+
+    private void cargarDatosActorEnModelo(Context ctx, Map<String, Object> model) {
+        if (BibliotecaAuthHelper.esBibliotecario(ctx)) {
+            model.put("categorias", catalogoService.listarCategorias());
+            model.put("autores", catalogoService.listarAutores());
+            model.put("lectoresRegistrados", lectorService.listarTodos());
+            return;
+        }
+        String correo = ctx.sessionAttribute("usuarioCorreo");
+        if (correo != null) {
+            lectorService.buscarPorCorreo(correo).ifPresent(lector -> {
+                EstadoLectorDTO estado = multaService.consultarEstadoLector(lector.getId());
+                model.put("lector", estado.getLector());
+                model.put("prestamosActivos", estado.getPrestamosActivos());
+                model.put("multasPendientes", estado.getMultasPendientes());
+                model.put("totalAdeudado", estado.getTotalAdeudado());
+                model.put("hoy", LocalDate.now());
+            });
+        }
+    }
+
+    private Long resolverLectorIdParaHistorial(Context ctx, boolean esBiblio, String rutFiltro) {
+        if (!esBiblio) {
+            String correo = ctx.sessionAttribute("usuarioCorreo");
+            return lectorService.buscarPorCorreo(correo).map(Lector::getId).orElse(-1L);
+        }
+        if (rutFiltro == null || rutFiltro.isBlank()) {
+            return null;
+        }
+        Optional<Lector> lector = lectorService.buscarPorRut(rutFiltro);
+        return lector.map(Lector::getId).orElse(-1L);
+    }
+
+    private String obtenerMensajeExito(String clave) {
+        return clave == null ? null : MENSAJES_EXITO.get(clave);
+    }
+
     private void responderError(Context ctx, int status, String titulo, String detalle,
                                 String mensaje, String textoPlano) {
         ctx.status(status);
-        if (!aceptaHtml(ctx)) {
+        if (!BibliotecaAuthHelper.aceptaHtml(ctx)) {
             ctx.result(textoPlano);
             return;
         }
@@ -194,11 +239,6 @@ public class BibliotecaController {
         ctx.render("biblioteca/error.jte", model);
     }
 
-    private boolean aceptaHtml(Context ctx) {
-        String accept = ctx.header("Accept");
-        return accept != null && accept.contains("text/html");
-    }
-
     private TipoLector parsearTipoLector(String valor) {
         if (valor == null || valor.isBlank()) {
             throw new DatosInvalidosException("tipo", "El tipo de lector es obligatorio.");
@@ -210,14 +250,25 @@ public class BibliotecaController {
         }
     }
 
-    private Long parsearLongObligatorio(String valor, String nombreCampo) {
+    private EstadoPrestamo parsearEstadoOpcional(String valor) {
         if (valor == null || valor.isBlank()) {
-            throw new DatosInvalidosException(nombreCampo, "El campo " + nombreCampo + " es obligatorio.");
+            return null;
         }
         try {
-            return Long.parseLong(valor.trim());
-        } catch (NumberFormatException e) {
-            throw new DatosInvalidosException(nombreCampo, "El campo " + nombreCampo + " debe ser numérico.");
+            return EstadoPrestamo.valueOf(valor.trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new DatosInvalidosException("estado", "Estado de préstamo inválido.");
+        }
+    }
+
+    private LocalDate parsearFechaOpcional(String valor, String campo) {
+        if (valor == null || valor.isBlank()) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(valor.trim());
+        } catch (DateTimeParseException e) {
+            throw new DatosInvalidosException(campo, "Formato de fecha inválido (esperado YYYY-MM-DD).");
         }
     }
 }

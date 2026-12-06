@@ -7,6 +7,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.NoResultException;
 import jakarta.persistence.TypedQuery;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -58,10 +59,11 @@ public class PrestamoRepositoryImpl implements PrestamoRepository {
         try {
             TypedQuery<Prestamo> q = em.createQuery(
                 "SELECT p FROM Prestamo p " +
+                "JOIN FETCH p.lector " +
                 "JOIN FETCH p.ejemplar e " +
                 "JOIN FETCH e.libro " +
                 "LEFT JOIN FETCH p.multa " +
-                "WHERE p.lector.id = :lectorId ORDER BY p.fechaPrestamo DESC", Prestamo.class);
+                "WHERE p.lector.id = :lectorId ORDER BY p.fechaPrestamo DESC, p.id DESC", Prestamo.class);
             q.setParameter("lectorId", lectorId);
             return q.getResultList();
         } finally {
@@ -75,16 +77,59 @@ public class PrestamoRepositoryImpl implements PrestamoRepository {
         try {
             TypedQuery<Prestamo> q = em.createQuery(
                 "SELECT p FROM Prestamo p " +
+                "JOIN FETCH p.lector " +
                 "JOIN FETCH p.ejemplar e " +
                 "JOIN FETCH e.libro " +
                 "LEFT JOIN FETCH p.multa " +
-                "WHERE p.lector.id = :lectorId AND p.estado = :estado ORDER BY p.fechaPrestamo DESC", Prestamo.class);
+                "WHERE p.lector.id = :lectorId AND p.estado = :estado ORDER BY p.fechaPrestamo DESC, p.id DESC",
+                Prestamo.class);
             q.setParameter("lectorId", lectorId);
             q.setParameter("estado", estado);
             return q.getResultList();
         } finally {
             if (!JPAUtil.isManagedTransaction()) em.close();
         }
+    }
+
+    @Override
+    public List<Prestamo> buscarHistorial(Long lectorId, String codigoInventario,
+                                          EstadoPrestamo estado, LocalDate fechaDesde, LocalDate fechaHasta) {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            StringBuilder jpql = new StringBuilder(
+                "SELECT p FROM Prestamo p " +
+                "JOIN FETCH p.lector l " +
+                "JOIN FETCH p.ejemplar e " +
+                "JOIN FETCH e.libro " +
+                "LEFT JOIN FETCH p.multa " +
+                "LEFT JOIN FETCH p.recibidoPor " +
+                "WHERE 1=1 ");
+            if (lectorId != null) jpql.append("AND l.id = :lectorId ");
+            if (codigoInventario != null && !codigoInventario.isBlank()) {
+                jpql.append("AND LOWER(e.codigoInventario) LIKE :codigo ");
+            }
+            if (estado != null) jpql.append("AND p.estado = :estado ");
+            if (fechaDesde != null) jpql.append("AND p.fechaPrestamo >= :fechaDesde ");
+            if (fechaHasta != null) jpql.append("AND p.fechaPrestamo <= :fechaHasta ");
+            jpql.append("ORDER BY p.fechaPrestamo DESC, p.id DESC");
+
+            TypedQuery<Prestamo> q = em.createQuery(jpql.toString(), Prestamo.class);
+            asignarParametrosHistorial(q, lectorId, codigoInventario, estado, fechaDesde, fechaHasta);
+            return q.getResultList();
+        } finally {
+            if (!JPAUtil.isManagedTransaction()) em.close();
+        }
+    }
+
+    private void asignarParametrosHistorial(TypedQuery<Prestamo> q, Long lectorId, String codigoInventario,
+                                            EstadoPrestamo estado, LocalDate fechaDesde, LocalDate fechaHasta) {
+        if (lectorId != null) q.setParameter("lectorId", lectorId);
+        if (codigoInventario != null && !codigoInventario.isBlank()) {
+            q.setParameter("codigo", "%" + codigoInventario.trim().toLowerCase() + "%");
+        }
+        if (estado != null) q.setParameter("estado", estado);
+        if (fechaDesde != null) q.setParameter("fechaDesde", fechaDesde);
+        if (fechaHasta != null) q.setParameter("fechaHasta", fechaHasta);
     }
 
     @Override

@@ -25,7 +25,8 @@ public class CategoriaRepositoryImpl implements CategoriaRepository {
     public Optional<Categoria> findByNombre(String nombre) {
         EntityManager em = JPAUtil.getEntityManager();
         try {
-            TypedQuery<Categoria> q = em.createQuery("SELECT c FROM Categoria c WHERE c.nombre = :nombre", Categoria.class);
+            TypedQuery<Categoria> q = em.createQuery(
+                "SELECT c FROM Categoria c WHERE LOWER(c.nombre) = LOWER(:nombre)", Categoria.class);
             q.setParameter("nombre", nombre);
             return Optional.of(q.getSingleResult());
         } catch (NoResultException e) {
@@ -55,6 +56,22 @@ public class CategoriaRepositoryImpl implements CategoriaRepository {
             em.persist(categoria);
             if (!managed) em.getTransaction().commit();
             return categoria;
+        } catch (Exception e) {
+            if (!managed && em.getTransaction().isActive()) em.getTransaction().rollback();
+            throw e;
+        } finally {
+            if (!managed) em.close();
+        }
+    }
+
+    @Override
+    public void update(Categoria categoria) {
+        EntityManager em = JPAUtil.getEntityManager();
+        boolean managed = JPAUtil.isManagedTransaction();
+        try {
+            if (!managed) em.getTransaction().begin();
+            em.merge(categoria);
+            if (!managed) em.getTransaction().commit();
         } catch (Exception e) {
             if (!managed && em.getTransaction().isActive()) em.getTransaction().rollback();
             throw e;
