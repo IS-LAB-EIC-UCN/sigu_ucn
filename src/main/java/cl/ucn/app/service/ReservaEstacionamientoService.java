@@ -6,8 +6,8 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
-import cl.ucn.app.model.Estacionamiento;
 import cl.ucn.app.model.ReservaEstacionamiento;
 import cl.ucn.app.model.TipoEstacionamiento;
 import cl.ucn.app.model.Usuario;
@@ -58,25 +58,6 @@ public class ReservaEstacionamientoService {
         this.vehiculoRepository = Objects.requireNonNull(vehiculoRepository);
         this.estacionamientoRepository = Objects.requireNonNull(estacionamientoRepository);
         this.clock = Objects.requireNonNull(clock);
-    }
-
-    public List<Estacionamiento> listarDisponiblesParaUsuario(Long usuarioId) {
-
-        if (usuarioId == null) {
-            throw new IllegalArgumentException(
-                    "El identificador del usuario es obligatorio.");
-        }
-
-        Usuario usuario = reservaRepository.findUsuarioConRol(usuarioId);
-
-        if (usuario == null) {
-            throw new IllegalArgumentException("El usuario no existe.");
-        }
-
-        boolean esDocente = usuario.getRol() != null
-                && "DOCENTE".equals(usuario.getRol().getNombre());
-
-        return estacionamientoRepository.findDisponiblesParaUsuario(esDocente);
     }
 
     public List<ResumenReserva> listarPropias(Long usuarioId) {
@@ -169,6 +150,23 @@ public class ReservaEstacionamientoService {
         return "PENDIENTE".equals(reserva.getEstado()) || "APROBADA".equals(reserva.getEstado());
     }
 
+    public List<EstacionamientoDisponible> consultarDisponibilidad(
+            Long usuarioId, Long vehiculoId, LocalDateTime inicio, LocalDateTime fin) {
+        validarSolicitud(usuarioId, vehiculoId, inicio, fin);
+        Usuario usuario = exigirCuentaActiva(usuarioId);
+        Set<TipoEstacionamiento> tiposPermitidos = obtenerTiposPermitidos(usuario);
+        exigirVehiculoPropio(usuarioId, vehiculoId);
+
+        if (reservaRepository.existsOverlappingReservationForVehicle(vehiculoId, inicio, fin)) {
+            throw new ConflictoVehiculoException();
+        }
+
+        return estacionamientoRepository.findDisponiblesEnIntervalo(inicio, fin, tiposPermitidos)
+                .stream()
+                .map(espacio -> new EstacionamientoDisponible(espacio.getId(), espacio.getCodigo(), espacio.getTipo()))
+                .toList();
+    }
+
     public ReservaEstacionamiento registrarReserva(
             Long usuarioId,
             Long vehiculoId,
@@ -176,35 +174,14 @@ public class ReservaEstacionamientoService {
             LocalDateTime inicio,
             LocalDateTime fin) {
 
-        if (usuarioId == null || vehiculoId == null || estacionamientoId == null) {
-            throw new IllegalArgumentException("Los identificadores son obligatorios.");
-        }
-
-        if (inicio == null || fin == null || !fin.isAfter(inicio)) {
-            throw new IllegalArgumentException("El intervalo de reserva no es válido.");
-        }
-
-        if (inicio.isBefore(LocalDateTime.now(clock))) {
-            throw new IllegalArgumentException("La fecha y hora de inicio no pueden estar en el pasado.");
-        }
-
-        Usuario usuario = reservaRepository.findUsuarioConRol(usuarioId);
-
-        if (usuario == null) {
-            throw new IllegalArgumentException("El usuario no existe.");
-        }
-
-        Vehiculo vehiculo = vehiculoRepository.findById(vehiculoId);
-
-        if (vehiculo == null) {
-            throw new IllegalArgumentException("El vehículo no existe.");
-        }
-
-        if (!vehiculo.getPropietario().getId().equals(usuarioId)) {
-            throw new IllegalArgumentException("El vehículo no pertenece al usuario.");
-        }
+        validarId(estacionamientoId);
+        validarSolicitud(usuarioId, vehiculoId, inicio, fin);
+        Usuario usuario = exigirCuentaActiva(usuarioId);
+        Set<TipoEstacionamiento> tiposPermitidos = obtenerTiposPermitidos(usuario);
+        Vehiculo vehiculo = exigirVehiculoPropio(usuarioId, vehiculoId);
 
         return estacionamientoRepository.conEstacionamientoBloqueado(estacionamientoId, (em, estacionamiento) -> {
+            validarInicioVigente(inicio);
             if (estacionamiento == null) {
                 throw new IllegalArgumentException("El estacionamiento no existe.");
             }
@@ -213,8 +190,7 @@ public class ReservaEstacionamientoService {
                 throw new IllegalArgumentException("El estacionamiento no está habilitado.");
             }
 
-            if (estacionamiento.getTipo() == TipoEstacionamiento.DOCENTES
-                    && (usuario.getRol() == null || !"DOCENTE".equals(usuario.getRol().getNombre()))) {
+            if (!tiposPermitidos.contains(estacionamiento.getTipo())) {
                 throw new IllegalArgumentException("Este estacionamiento es exclusivo para docentes.");
             }
 
@@ -223,7 +199,7 @@ public class ReservaEstacionamientoService {
             }
 
             if (reservaRepository.existsOverlappingReservationForVehicle(em, vehiculoId, inicio, fin)) {
-                throw new IllegalArgumentException("El vehículo ya tiene una reserva en ese horario.");
+                throw new ConflictoVehiculoException();
             }
 
             ReservaEstacionamiento reserva = new ReservaEstacionamiento(
@@ -231,6 +207,63 @@ public class ReservaEstacionamientoService {
             reservaRepository.save(em, reserva);
             return reserva;
         });
+    }
+
+    private void validarSolicitud(Long usuarioId, Long vehiculoId, LocalDateTime inicio, LocalDateTime fin) {
+        validarId(usuarioId);
+        validarId(vehiculoId);
+        if (inicio == null || fin == null || !fin.isAfter(inicio)) {
+            throw new IllegalArgumentException("El intervalo de reserva no es válido.");
+        }
+        validarInicioVigente(inicio);
+    }
+
+    private void validarId(Long id) {
+        if (id == null || id <= 0) {
+            throw new IllegalArgumentException("Los identificadores deben ser enteros positivos.");
+        }
+    }
+
+    private void validarInicioVigente(LocalDateTime inicio) {
+        if (inicio.isBefore(LocalDateTime.now(clock))) {
+            throw new IllegalArgumentException("La fecha y hora de inicio no pueden estar en el pasado.");
+        }
+    }
+
+    private Set<TipoEstacionamiento> obtenerTiposPermitidos(Usuario usuario) {
+        var rol = usuario.getRol();
+        String nombre = rol == null ? null : rol.getNombre();
+        return switch (nombre) {
+            case "ADMIN", "ESTUDIANTE" -> Set.of(TipoEstacionamiento.COMUN);
+            case "DOCENTE" -> Set.of(TipoEstacionamiento.COMUN, TipoEstacionamiento.DOCENTES);
+            case null, default -> throw new AccesoDenegadoException("Tu rol no permite reservar estacionamientos.");
+        };
+    }
+
+    private Vehiculo exigirVehiculoPropio(Long usuarioId, Long vehiculoId) {
+        Vehiculo vehiculo = vehiculoRepository.findById(vehiculoId);
+        if (vehiculo == null) {
+            throw new VehiculoNoDisponibleException("El vehículo no existe.");
+        }
+        if (!usuarioId.equals(vehiculo.getPropietario().getId())) {
+            throw new VehiculoNoDisponibleException("El vehículo no pertenece al usuario.");
+        }
+        return vehiculo;
+    }
+
+    public record EstacionamientoDisponible(Long id, String codigo, TipoEstacionamiento tipo) {
+    }
+
+    public static class VehiculoNoDisponibleException extends IllegalArgumentException {
+        public VehiculoNoDisponibleException(String mensaje) {
+            super(mensaje);
+        }
+    }
+
+    public static class ConflictoVehiculoException extends IllegalArgumentException {
+        public ConflictoVehiculoException() {
+            super("El vehículo ya tiene una reserva en ese horario.");
+        }
     }
 
     public record ResumenReserva(Long id, String codigoEstacionamiento, String patente,

@@ -1,7 +1,9 @@
 
 package cl.ucn.app.repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -12,6 +14,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -157,6 +161,38 @@ class EstacionamientoRepositoryTest {
     }
 
     @Test
+    void consultaDisponibilidadConParametrosYCierraElEntityManagerSiFalla() {
+        var inicio = LocalDateTime.of(2030, 1, 1, 10, 0);
+        var fin = inicio.plusHours(1);
+        var tipos = Set.of(TipoEstacionamiento.COMUN, TipoEstacionamiento.DOCENTES);
+        when(em.createQuery(anyString(), eq(Estacionamiento.class))).thenReturn(query);
+        when(query.setParameter("tiposPermitidos", tipos)).thenReturn(query);
+        when(query.setParameter("inicio", inicio)).thenReturn(query);
+        when(query.setParameter("fin", fin)).thenReturn(query);
+        var error = new IllegalStateException("No se pudo consultar");
+        when(query.getResultList()).thenThrow(error);
+
+        assertSame(error, assertThrows(IllegalStateException.class,
+                () -> repository.findDisponiblesEnIntervalo(inicio, fin, tipos)));
+        verify(query).setParameter("tiposPermitidos", tipos);
+        verify(query).setParameter("inicio", inicio);
+        verify(query).setParameter("fin", fin);
+        verify(em, never()).getTransaction();
+        verify(em).close();
+    }
+
+    @Test
+    void devuelveListaVaciaSinAbrirConexionSiNoHayTiposPermitidos() {
+        var inicio = LocalDateTime.of(2030, 1, 1, 10, 0);
+        var repositorioSinConexion = new EstacionamientoRepository(() -> {
+            throw new AssertionError("No se debe abrir un EntityManager");
+        });
+
+        assertEquals(List.of(),
+                repositorioSinConexion.findDisponiblesEnIntervalo(inicio, inicio.plusHours(1), Set.of()));
+    }
+
+    @Test
     void compruebaSiExisteUnCodigo() {
         TypedQuery<Long> countQuery = mock(TypedQuery.class);
 
@@ -196,58 +232,4 @@ class EstacionamientoRepositoryTest {
         verify(em).close();
     }
 
-    @Test
-        void listaEstacionamientosComunesParaNoDocentes() {
-        List<Estacionamiento> esperados = List.of(
-                new Estacionamiento(
-                        "E-01", true, TipoEstacionamiento.COMUN
-                )
-        );
-
-        when(em.createQuery(
-                "SELECT e FROM Estacionamiento e "
-                        + "WHERE e.habilitado = true "
-                        + "AND e.tipo = :tipo "
-                        + "ORDER BY e.codigo",
-                Estacionamiento.class
-        )).thenReturn(query);
-
-        when(query.setParameter("tipo", TipoEstacionamiento.COMUN))
-                .thenReturn(query);
-
-        when(query.getResultList()).thenReturn(esperados);
-
-        List<Estacionamiento> resultado =
-                repository.findDisponiblesParaUsuario(false);
-
-        assertEquals(esperados, resultado);
-        verify(em).close();
-        }
-
-        @Test
-        void listaTodosLosTiposHabilitadosParaDocentes() {
-        List<Estacionamiento> esperados = List.of(
-                new Estacionamiento(
-                        "E-01", true, TipoEstacionamiento.COMUN
-                ),
-                new Estacionamiento(
-                        "D-01", true, TipoEstacionamiento.DOCENTES
-                )
-        );
-
-        when(em.createQuery(
-                "SELECT e FROM Estacionamiento e "
-                        + "WHERE e.habilitado = true "
-                        + "ORDER BY e.codigo",
-                Estacionamiento.class
-        )).thenReturn(query);
-
-        when(query.getResultList()).thenReturn(esperados);
-
-        List<Estacionamiento> resultado =
-                repository.findDisponiblesParaUsuario(true);
-
-        assertEquals(esperados, resultado);
-        verify(em).close();
-        }
 }

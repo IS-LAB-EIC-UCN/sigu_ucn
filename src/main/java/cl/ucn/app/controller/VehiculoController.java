@@ -73,39 +73,31 @@ public class VehiculoController {
         }
     }
 
-    private void mostrarVista(Context ctx, Long usuarioId, String usuarioNombre,
-        String titulo, String patente, String error, String mensaje,
-        String reservaMensaje, String reservaError) {
-
-    try {
-        var reservas = reservaService.listarPropias(usuarioId);
-        var aviso = ReservaEstacionamientoController.consumirAviso(ctx,
-                ReservaEstacionamientoController.AVISO_PERSONAL);
-
-        ctx.render("vehiculos/registrar.jte", Map.ofEntries(
-                entry("title", titulo),
-                entry("usuarioNombre", usuarioNombre),
-
-                // Nueva línea HU-06
-                entry("mostrarAccesoIngreso",
-                        IngresoEstacionamientoService.ROL_ENCARGADO.equals(
-                                ctx.sessionAttribute("usuarioRol"))),
-
-                entry("mostrarAccesoAdmin", "ADMIN".equals(ctx.sessionAttribute("usuarioRol"))),
-                entry("patente", patente),
-                entry("error", error),
-                entry("mensaje", mensaje),
-                entry("vehiculos", vehiculoService.listarVehiculos(usuarioId)),
-                entry("estacionamientos", reservaService.listarDisponiblesParaUsuario(usuarioId)),
-                entry("reservaMensaje", reservaMensaje),
-                entry("reservaError", reservaError),
-                entry("reservas", reservas),
-                entry("mensajeCancelacion", aviso.mensaje()),
-                entry("errorCancelacion", aviso.error())
-        ));
-
-    } catch (AccesoDenegadoException accesoDenegado) {
-        ctx.status(HttpStatus.FORBIDDEN).result(accesoDenegado.getMessage());
+    private void mostrarVista(Context ctx, Long usuarioId, String usuarioNombre, String titulo, String patente,
+            String error, String mensaje, String reservaMensaje, String reservaError) {
+        try {
+            var reservas = reservaService.listarPropias(usuarioId);
+            var aviso = ReservaEstacionamientoController.consumirAviso(ctx,
+                    ReservaEstacionamientoController.AVISO_PERSONAL);
+            ctx.render("vehiculos/registrar.jte", Map.ofEntries(
+                    entry("title", titulo),
+                    entry("usuarioNombre", usuarioNombre),
+                    entry("mostrarAccesoIngreso",
+                            IngresoEstacionamientoService.ROL_ENCARGADO.equals(
+                                    ctx.sessionAttribute("usuarioRol"))),
+                    entry("mostrarAccesoAdmin", "ADMIN".equals(ctx.sessionAttribute("usuarioRol"))),
+                    entry("patente", patente),
+                    entry("error", error),
+                    entry("mensaje", mensaje),
+                    entry("vehiculos", vehiculoService.listarVehiculos(usuarioId)),
+                    entry("reservaMensaje", reservaMensaje),
+                    entry("reservaError", reservaError),
+                    entry("reservas", reservas),
+                    entry("mensajeCancelacion", aviso.mensaje()),
+                    entry("errorCancelacion", aviso.error())
+            ));
+        } catch (AccesoDenegadoException accesoDenegado) {
+            ctx.status(HttpStatus.FORBIDDEN).result(accesoDenegado.getMessage());
+        }
     }
-}
 }

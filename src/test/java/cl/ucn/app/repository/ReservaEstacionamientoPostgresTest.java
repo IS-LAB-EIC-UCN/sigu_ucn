@@ -2,19 +2,25 @@ package cl.ucn.app.repository;
 
 import cl.ucn.app.model.Estacionamiento;
 import cl.ucn.app.model.ReservaEstacionamiento;
+import cl.ucn.app.model.TipoEstacionamiento;
 import cl.ucn.app.model.Usuario;
 import cl.ucn.app.model.Vehiculo;
 import cl.ucn.app.service.EstacionamientoService;
 import cl.ucn.app.service.ReservaEstacionamientoService;
+import cl.ucn.app.service.ReservaEstacionamientoService.AccesoDenegadoException;
+import cl.ucn.app.service.ReservaEstacionamientoService.ConflictoVehiculoException;
+import cl.ucn.app.service.ReservaEstacionamientoService.EstacionamientoDisponible;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.Persistence;
+import org.hibernate.SessionFactory;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.nio.file.Files;
@@ -27,8 +33,10 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.CyclicBarrier;
@@ -212,6 +220,9 @@ class ReservaEstacionamientoPostgresTest {
     void ambosEstadosBloqueanEspacioYVehiculo(String estado) throws Exception {
         migrate();
         repository.save(reserva(1, 1, inicio, inicio.plusHours(1), estado));
+        var espacios = new EstacionamientoRepository(factory::createEntityManager);
+        assertTrue(espacios.findDisponiblesEnIntervalo(inicio, inicio.plusHours(1),
+                Set.of(TipoEstacionamiento.COMUN)).isEmpty());
         assertTrue(repository.existsOverlappingReservation(1L, inicio, inicio.plusHours(1)));
         assertTrue(repository.existsOverlappingReservationForVehicle(1L, inicio, inicio.plusHours(1)));
         assertThrows(IllegalArgumentException.class,
@@ -225,10 +236,84 @@ class ReservaEstacionamientoPostgresTest {
     void otrosEstadosNoBloquean(String estado) throws Exception {
         migrate();
         repository.save(reserva(1, 1, inicio, inicio.plusHours(1), estado));
+        var espacios = new EstacionamientoRepository(factory::createEntityManager);
+        var tipos = Set.of(TipoEstacionamiento.COMUN);
+        assertEquals(List.of("TEST-1"), espacios.findDisponiblesEnIntervalo(inicio, inicio.plusHours(1), tipos)
+                .stream().map(Estacionamiento::getCodigo).toList());
         assertFalse(repository.existsOverlappingReservation(1L, inicio, inicio.plusHours(1)));
         assertFalse(repository.existsOverlappingReservationForVehicle(1L, inicio, inicio.plusHours(1)));
         repository.save(reserva(1, 1, inicio, inicio.plusHours(1), "PENDIENTE"));
+        assertTrue(espacios.findDisponiblesEnIntervalo(inicio, inicio.plusHours(1), tipos).isEmpty());
         assertEquals(2, repository.findByUsuarioId(1L).size());
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "-60, 0, true",
+        "-60, 60, false",
+        "0, 2880, false",
+        "60, 1500, false",
+        "-60, 2940, false",
+        "2820, 2940, false",
+        "2880, 3000, true"
+    })
+    void respetaLosLimitesDeUnaReservaDeVariosDias(int minutoInicio, int minutoFin, boolean disponible)
+            throws Exception {
+        migrate();
+        repository.save(reserva(1, 1, inicio, inicio.plusDays(2), "APROBADA"));
+        var espacios = new EstacionamientoRepository(factory::createEntityManager);
+
+        var resultado = espacios.findDisponiblesEnIntervalo(
+                inicio.plusMinutes(minutoInicio), inicio.plusMinutes(minutoFin), Set.of(TipoEstacionamiento.COMUN));
+
+        assertEquals(disponible ? List.of("TEST-1") : List.of(),
+                resultado.stream().map(Estacionamiento::getCodigo).toList());
+    }
+
+    @Test
+    void consultaSoloEspaciosHabilitadosYPermitidosEnOrdenConUnaLectura() throws Exception {
+        migrate();
+        var espacios = new EstacionamientoRepository(factory::createEntityManager);
+        var fin = inicio.plusDays(2);
+        var comunes = Set.of(TipoEstacionamiento.COMUN);
+        assertEquals(List.of("TEST-1"), espacios.findDisponiblesEnIntervalo(inicio, fin, comunes)
+                .stream().map(Estacionamiento::getCodigo).toList());
+
+        execute("""
+                INSERT INTO estacionamientos(id, codigo, habilitado, tipo) VALUES
+                    (3, 'Z01', true, 'COMUN'), (4, 'A01', true, 'COMUN'), (5, 'D00', false, 'COMUN')
+                """);
+        var cancelada = reserva(1, 1, inicio, fin, "CANCELADA");
+        repository.save(cancelada);
+        var sqlEjecutado = new ArrayList<String>();
+        var sessions = factory.unwrap(SessionFactory.class);
+        var espaciosConInspeccion = new EstacionamientoRepository(() -> sessions.withOptions()
+                .statementInspector(sql -> {
+                    sqlEjecutado.add(sql);
+                    return sql;
+                }).openSession());
+
+        var disponibles = espaciosConInspeccion.findDisponiblesEnIntervalo(inicio, fin,
+                Set.of(TipoEstacionamiento.COMUN, TipoEstacionamiento.DOCENTES));
+
+        assertEquals(List.of("A01", "TEST-1", "TEST-2", "Z01"),
+                disponibles.stream().map(Estacionamiento::getCodigo).toList());
+        assertEquals(List.of(4L, 1L, 2L, 3L), disponibles.stream().map(Estacionamiento::getId).toList());
+        assertEquals(TipoEstacionamiento.DOCENTES, disponibles.get(2).getTipo());
+        assertEquals(1, sqlEjecutado.size(), sqlEjecutado.toString());
+        assertTrue(sqlEjecutado.getFirst().startsWith("select "), sqlEjecutado.toString());
+        assertEquals(5, espacios.findAll().size());
+        assertEquals("CANCELADA", repository.findById(cancelada.getId()).getEstado());
+    }
+
+    @Test
+    void devuelveListaVaciaSiElCatalogoEstaVacio() throws Exception {
+        migrate();
+        execute("DELETE FROM estacionamientos");
+        var espacios = new EstacionamientoRepository(factory::createEntityManager);
+
+        assertTrue(espacios.findDisponiblesEnIntervalo(inicio, inicio.plusHours(1),
+                Set.of(TipoEstacionamiento.COMUN, TipoEstacionamiento.DOCENTES)).isEmpty());
     }
 
     @ParameterizedTest
@@ -286,10 +371,60 @@ class ReservaEstacionamientoPostgresTest {
 
             admin.cambiarHabilitacion(ADMIN, docente.getId(), "true");
             assertTrue(espacios.findById(docente.getId()).getHabilitado());
-            assertEquals(List.of("C01", "TEST-1"), servicioReservas(espacios).listarDisponiblesParaUsuario(ADMIN)
-                    .stream().map(Estacionamiento::getCodigo).toList());
+            var siguienteInicio = inicio.plusHours(1);
+            var siguienteFin = inicio.plusHours(2);
+            assertEquals(List.of("C01", "TEST-1"), servicioReservas(espacios)
+                    .consultarDisponibilidad(ADMIN, 3L, siguienteInicio, siguienteFin)
+                    .stream().map(EstacionamientoDisponible::codigo).toList());
             assertThrows(IllegalArgumentException.class, () -> servicioReservas(espacios)
                     .registrarReserva(ADMIN, 3L, docente.getId(), inicio.plusHours(1), inicio.plusHours(2)));
+        }
+
+        @ParameterizedTest
+        @CsvSource({"PENDIENTE, true", "APROBADA, true", "CANCELADA, false"})
+        void consultaElConflictoDelVehiculoEnPostgresYPermiteUnIntervaloConsecutivo(
+                String estado, boolean bloquea) {
+            var fin = inicio.plusHours(1);
+            var guardada = reserva(1, 2, inicio, fin, estado);
+            repository.save(guardada);
+            var servicio = servicioReservas(espacios);
+            var codigos = List.of("TEST-1", "TEST-2");
+
+            if (bloquea) {
+                assertThrows(ConflictoVehiculoException.class,
+                        () -> servicio.consultarDisponibilidad(1L, 1L, inicio, fin));
+            } else {
+                assertEquals(codigos, servicio.consultarDisponibilidad(1L, 1L, inicio, fin)
+                        .stream().map(EstacionamientoDisponible::codigo).toList());
+            }
+            assertEquals(codigos, servicio.consultarDisponibilidad(1L, 1L, fin, fin.plusHours(1))
+                    .stream().map(EstacionamientoDisponible::codigo).toList());
+            assertEquals(List.of(guardada.getId()), repository.findByUsuarioId(1L)
+                    .stream().map(ReservaEstacionamiento::getId).toList());
+            assertEquals(estado, repository.findById(guardada.getId()).getEstado());
+        }
+
+        @Test
+        void consultaElRolYActivacionVigentesEnCadaOperacion() throws Exception {
+            var servicio = servicioReservas(espacios);
+            var fin = inicio.plusHours(1);
+            assertEquals(List.of("TEST-1", "TEST-2"), servicio.consultarDisponibilidad(1L, 1L, inicio, fin)
+                    .stream().map(EstacionamientoDisponible::codigo).toList());
+
+            execute("INSERT INTO roles(id,nombre) VALUES (3,'ESTUDIANTE'), (4,'VISITANTE'); "
+                    + "UPDATE usuarios SET rol_id = 3 WHERE id = 1");
+            assertEquals(List.of("TEST-1"), servicio.consultarDisponibilidad(1L, 1L, inicio, fin)
+                    .stream().map(EstacionamientoDisponible::codigo).toList());
+            assertThrows(IllegalArgumentException.class, () -> servicio.registrarReserva(1L, 1L, 2L, inicio, fin));
+
+            execute("UPDATE usuarios SET rol_id = 4 WHERE id = 1");
+            assertThrows(AccesoDenegadoException.class, () -> servicio.consultarDisponibilidad(1L, 1L, inicio, fin));
+            assertThrows(AccesoDenegadoException.class, () -> servicio.registrarReserva(1L, 1L, 1L, inicio, fin));
+
+            execute("UPDATE usuarios SET rol_id = 3, activo = false WHERE id = 1");
+            assertThrows(AccesoDenegadoException.class, () -> servicio.consultarDisponibilidad(1L, 1L, inicio, fin));
+            assertThrows(AccesoDenegadoException.class, () -> servicio.registrarReserva(1L, 1L, 1L, inicio, fin));
+            assertTrue(repository.findByUsuarioId(1L).isEmpty());
         }
 
         @Test
@@ -622,6 +757,46 @@ class ReservaEstacionamientoPostgresTest {
                     bloqueo.get(20, TimeUnit.SECONDS);
                     assertTrue(cancelacion.get(20, TimeUnit.SECONDS).getMessage().contains("antes de que comience"));
                     assertEquals("PENDIENTE", repository.findById(original.getId()).getEstado());
+                } finally {
+                    liberarEspacio.countDown();
+                }
+            }
+        }
+
+        @Test
+        void consultaConElEspacioBloqueadoYElRegistroRevalidaElInicioTrasEsperar() throws Exception {
+            AtomicReference<Instant> instante = new AtomicReference<>(clock.instant());
+            Clock relojControlado = mock(Clock.class);
+            when(relojControlado.getZone()).thenReturn(clock.getZone());
+            when(relojControlado.instant()).thenAnswer(invocacion -> instante.get());
+            var servicio = new ReservaEstacionamientoService(repository, new UsuarioRepository(),
+                    new VehiculoRepository(factory::createEntityManager), espacios, relojControlado);
+            CountDownLatch espacioBloqueado = new CountDownLatch(1);
+            CountDownLatch liberarEspacio = new CountDownLatch(1);
+            var fin = inicio.plusHours(1);
+
+            try (var executor = Executors.newFixedThreadPool(2)) {
+                try {
+                    Future<?> bloqueo = executor.submit(() -> espacios.conEstacionamientoBloqueado(1L, (em, espacio) -> {
+                        espacioBloqueado.countDown();
+                        esperar(liberarEspacio);
+                        return null;
+                    }));
+                    esperar(espacioBloqueado);
+                    Future<List<EstacionamientoDisponible>> consulta = executor.submit(
+                            () -> servicio.consultarDisponibilidad(1L, 1L, inicio, fin));
+                    assertEquals(List.of("TEST-1", "TEST-2"),
+                            consulta.get(5, TimeUnit.SECONDS).stream().map(EstacionamientoDisponible::codigo).toList());
+
+                    Future<IllegalArgumentException> registro = executor.submit(() -> assertThrows(
+                            IllegalArgumentException.class, () -> servicio.registrarReserva(1L, 1L, 1L, inicio, fin)));
+                    comprobarEsperaPorBloqueoEnPostgres();
+                    instante.set(inicio.atZone(clock.getZone()).toInstant().plusSeconds(1));
+                    liberarEspacio.countDown();
+                    bloqueo.get(20, TimeUnit.SECONDS);
+                    assertEquals("La fecha y hora de inicio no pueden estar en el pasado.",
+                            registro.get(20, TimeUnit.SECONDS).getMessage());
+                    assertTrue(repository.findByUsuarioId(1L).isEmpty());
                 } finally {
                     liberarEspacio.countDown();
                 }

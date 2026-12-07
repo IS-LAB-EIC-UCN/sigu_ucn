@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import java.time.Clock;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Set;
 import java.util.function.BiFunction;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -16,6 +17,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import static org.mockito.ArgumentMatchers.any;
@@ -25,6 +27,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import cl.ucn.app.model.Estacionamiento;
@@ -38,6 +41,9 @@ import cl.ucn.app.repository.ReservaEstacionamientoRepository;
 import cl.ucn.app.repository.UsuarioRepository;
 import cl.ucn.app.repository.VehiculoRepository;
 import cl.ucn.app.service.ReservaEstacionamientoService.AccesoDenegadoException;
+import cl.ucn.app.service.ReservaEstacionamientoService.ConflictoVehiculoException;
+import cl.ucn.app.service.ReservaEstacionamientoService.EstacionamientoDisponible;
+import cl.ucn.app.service.ReservaEstacionamientoService.VehiculoNoDisponibleException;
 import jakarta.persistence.EntityManager;
 
 class ReservaEstacionamientoServiceTest {
@@ -86,12 +92,15 @@ class ReservaEstacionamientoServiceTest {
         estacionamiento = mock(Estacionamiento.class);
 
         when(usuario.getId()).thenReturn(usuarioId);
+        when(usuario.getActivo()).thenReturn(true);
+        configurarRol("ESTUDIANTE");
 
         when(vehiculo.getId()).thenReturn(vehiculoId);
         when(vehiculo.getPropietario()).thenReturn(usuario);
 
         when(estacionamiento.getId()).thenReturn(estacionamientoId);
         when(estacionamiento.getHabilitado()).thenReturn(true);
+        when(estacionamiento.getTipo()).thenReturn(TipoEstacionamiento.COMUN);
 
         when(reservaRepository.findUsuarioConRol(usuarioId)).thenReturn(usuario);
         when(vehiculoRepository.findById(vehiculoId)).thenReturn(vehiculo);
@@ -298,14 +307,14 @@ class ReservaEstacionamientoServiceTest {
     void rechazaUsuarioInexistente() {
         when(reservaRepository.findUsuarioConRol(usuarioId)).thenReturn(null);
 
-        IllegalArgumentException error = assertThrows(
-                IllegalArgumentException.class,
+        AccesoDenegadoException error = assertThrows(
+                AccesoDenegadoException.class,
                 () -> service.registrarReserva(
                         usuarioId, vehiculoId, estacionamientoId, inicio, fin
                 )
         );
 
-        assertEquals("El usuario no existe.", error.getMessage());
+        assertEquals("Esta operación requiere una cuenta activa.", error.getMessage());
         verify(reservaRepository).findUsuarioConRol(usuarioId);
         verify(reservaRepository, never()).existsOverlappingReservation(eq(em), any(), any(), any());
         verify(reservaRepository, never()).existsOverlappingReservationForVehicle(eq(em), any(), any(), any());
@@ -519,5 +528,120 @@ class ReservaEstacionamientoServiceTest {
         assertNotNull(service.registrarReserva(usuarioId, vehiculoId, estacionamientoId,
                 fin, fin.plusHours(1)));
         verify(reservaRepository).existsOverlappingReservationForVehicle(em, vehiculoId, fin, fin.plusHours(1));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ADMIN", "ESTUDIANTE", "DOCENTE"})
+    void consultaUnIntervaloDeVariosDiasConElRolVigenteYSoloHaceLecturas(String rol) {
+        configurarRol(rol);
+        var termino = fin.plusDays(2);
+        var tipos = "DOCENTE".equals(rol) ? Set.of(TipoEstacionamiento.COMUN, TipoEstacionamiento.DOCENTES)
+                : Set.of(TipoEstacionamiento.COMUN);
+        when(estacionamiento.getCodigo()).thenReturn("E03");
+        when(estacionamientoRepository.findDisponiblesEnIntervalo(inicio, termino, tipos))
+                .thenReturn(List.of(estacionamiento));
+
+        assertEquals(List.of(new EstacionamientoDisponible(estacionamientoId, "E03", TipoEstacionamiento.COMUN)),
+                service.consultarDisponibilidad(usuarioId, vehiculoId, inicio, termino));
+
+        var orden = inOrder(reservaRepository, vehiculoRepository, estacionamientoRepository);
+        orden.verify(reservaRepository).findUsuarioConRol(usuarioId);
+        orden.verify(vehiculoRepository).findById(vehiculoId);
+        orden.verify(reservaRepository).existsOverlappingReservationForVehicle(vehiculoId, inicio, termino);
+        orden.verify(estacionamientoRepository).findDisponiblesEnIntervalo(inicio, termino, tipos);
+        verifyNoMoreInteractions(reservaRepository, vehiculoRepository, estacionamientoRepository);
+        verifyNoInteractions(usuarioRepository, em);
+    }
+
+    @Test
+    void consultaSinEspaciosDisponibles() {
+        var tipos = Set.of(TipoEstacionamiento.COMUN);
+        when(estacionamientoRepository.findDisponiblesEnIntervalo(inicio, fin, tipos)).thenReturn(List.of());
+
+        assertEquals(List.of(), service.consultarDisponibilidad(usuarioId, vehiculoId, inicio, fin));
+
+        verify(estacionamientoRepository).findDisponiblesEnIntervalo(inicio, fin, tipos);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void rechazaCuentaInexistenteOInactivaEnLaConsultaYElRegistro(boolean existe) {
+        when(reservaRepository.findUsuarioConRol(usuarioId)).thenReturn(existe ? usuario : null);
+        when(usuario.getActivo()).thenReturn(false);
+
+        assertThrows(AccesoDenegadoException.class,
+                () -> service.consultarDisponibilidad(usuarioId, vehiculoId, inicio, fin));
+        assertThrows(AccesoDenegadoException.class,
+                () -> service.registrarReserva(usuarioId, vehiculoId, estacionamientoId, inicio, fin));
+        verifyNoInteractions(vehiculoRepository, estacionamientoRepository, em);
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"VISITANTE", "docente", ""})
+    void rechazaRolAusenteONoAutorizadoEnLaConsultaYElRegistro(String rol) {
+        if (rol == null) {
+            when(usuario.getRol()).thenReturn(null);
+        } else {
+            configurarRol(rol);
+        }
+
+        assertThrows(AccesoDenegadoException.class,
+                () -> service.consultarDisponibilidad(usuarioId, vehiculoId, inicio, fin));
+        assertThrows(AccesoDenegadoException.class,
+                () -> service.registrarReserva(usuarioId, vehiculoId, estacionamientoId, inicio, fin));
+        verifyNoInteractions(vehiculoRepository, estacionamientoRepository, em);
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(longs = {0, -1})
+    void rechazaIdentificadoresInvalidosAntesDeAccederALosRepositorios(Long id) {
+        assertThrows(IllegalArgumentException.class,
+                () -> service.consultarDisponibilidad(id, vehiculoId, inicio, fin));
+        assertThrows(IllegalArgumentException.class,
+                () -> service.consultarDisponibilidad(usuarioId, id, inicio, fin));
+        assertThrows(IllegalArgumentException.class,
+                () -> service.registrarReserva(usuarioId, vehiculoId, id, inicio, fin));
+        verifyNoInteractions(reservaRepository, vehiculoRepository, estacionamientoRepository);
+    }
+
+    @ParameterizedTest
+    @CsvSource({", 60", "0,", "0, 0", "0, -1", "-1, 60"})
+    void rechazaIntervaloInvalidoAlConsultar(Integer minutosInicio, Integer minutosFin) {
+        var desde = minutosInicio == null ? null : inicio.plusMinutes(minutosInicio);
+        var hasta = minutosFin == null ? null : inicio.plusMinutes(minutosFin);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> service.consultarDisponibilidad(usuarioId, vehiculoId, desde, hasta));
+        verifyNoInteractions(reservaRepository, vehiculoRepository, estacionamientoRepository);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void rechazaVehiculoAjenoOInexistenteAlConsultar(boolean existe) {
+        var propietario = mock(Usuario.class);
+        when(propietario.getId()).thenReturn(99L);
+        when(vehiculo.getPropietario()).thenReturn(propietario);
+        when(vehiculoRepository.findById(vehiculoId)).thenReturn(existe ? vehiculo : null);
+
+        assertThrows(VehiculoNoDisponibleException.class,
+                () -> service.consultarDisponibilidad(usuarioId, vehiculoId, inicio, fin));
+        verify(reservaRepository).findUsuarioConRol(usuarioId);
+        verifyNoMoreInteractions(reservaRepository);
+        verifyNoInteractions(estacionamientoRepository, em);
+    }
+
+    @Test
+    void rechazaConflictoDelVehiculoAntesDeConsultarElCatalogo() {
+        when(reservaRepository.existsOverlappingReservationForVehicle(vehiculoId, inicio, fin)).thenReturn(true);
+
+        assertThrows(ConflictoVehiculoException.class,
+                () -> service.consultarDisponibilidad(usuarioId, vehiculoId, inicio, fin));
+
+        verify(reservaRepository).findUsuarioConRol(usuarioId);
+        verify(reservaRepository).existsOverlappingReservationForVehicle(vehiculoId, inicio, fin);
+        verifyNoMoreInteractions(reservaRepository);
+        verifyNoInteractions(estacionamientoRepository, em);
     }
 }

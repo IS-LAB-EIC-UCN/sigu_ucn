@@ -1,6 +1,5 @@
 @import java.util.List
 @import cl.ucn.app.model.Vehiculo
-@import cl.ucn.app.model.Estacionamiento
 @import cl.ucn.app.service.ReservaEstacionamientoService.ResumenReserva
 
 @param String title
@@ -11,7 +10,6 @@
 @param String error
 @param String mensaje
 @param List<Vehiculo> vehiculos
-@param List<Estacionamiento> estacionamientos
 @param String reservaMensaje
 @param String reservaError
 @param List<ResumenReserva> reservas
@@ -23,7 +21,7 @@
     title = title,
     usuarioNombre = usuarioNombre,
     content = @`
-        <section class="dashboard">
+        <section class="dashboard gestion-vehiculos">
 
             <h1>Gestión de vehículos</h1>
 
@@ -44,14 +42,7 @@
                 </p>
             @endif
 
-            
-
-            <div style="
-                display: grid;
-                grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-                gap: 24px;
-                align-items: start;
-            ">
+            <div class="vehiculos-grid">
 
                 <div class="info-card">
 
@@ -176,11 +167,9 @@
             </div>
 
 
-            <section class="info-card" style="margin-top:24px;">
+            <section class="info-card reserva-panel" id="reservar-estacionamiento">
 
-                <h2>Reservar estacionamiento (HU-02)</h2>
-
-                <p>Selecciona tu vehículo, un estacionamiento disponible y el horario de tu reserva.</p>
+                <h2>Reservar estacionamiento</h2>
 
                 @if(reservaMensaje != null && !reservaMensaje.isBlank())
                     <div role="status"
@@ -197,11 +186,10 @@
 
                 @if(vehiculos.isEmpty())
                     <p>Primero debes registrar un vehículo para poder reservar.</p>
-                @elseif(estacionamientos.isEmpty())
-                    <p>No hay estacionamientos disponibles para tu tipo de usuario.</p>
                 @else
 
-                    <form method="post" action="/estacionamientos/reservar">
+                    <form id="formulario-reserva" method="post" action="/estacionamientos/reservar"
+                          data-disponibilidad="/estacionamientos/disponibilidad">
 
                         <div class="form-group">
                             <label for="vehiculoId">Mi vehículo</label>
@@ -215,39 +203,30 @@
                             </select>
                         </div>
 
-                        <div class="form-group">
-                            <label for="estacionamientoId">Estacionamiento</label>
-                            <select id="estacionamientoId" name="estacionamientoId" required>
-                                <option value="">Selecciona un estacionamiento</option>
-                                @for(Estacionamiento estacionamiento : estacionamientos)
-                                    <option value="${estacionamiento.getId()}">
-                                        ${estacionamiento.getCodigo()} - ${estacionamiento.getTipo()}
-                                    </option>
-                                @endfor
-                            </select>
+                        <div class="reserva-fechas">
+                            <div class="form-group">
+                                <label for="fechaHoraInicio">Fecha y hora de inicio</label>
+                                <input type="datetime-local" id="fechaHoraInicio" name="fechaHoraInicio" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="fechaHoraFin">Fecha y hora de término</label>
+                                <input type="datetime-local" id="fechaHoraFin" name="fechaHoraFin" required>
+                            </div>
                         </div>
 
-                        <div class="form-group">
-                            <label for="fechaHoraInicio">Fecha y hora de inicio</label>
-                            <input type="datetime-local"
-                                id="fechaHoraInicio"
-                                name="fechaHoraInicio"
-                                required>
-                        </div>
+                        <fieldset class="reserva-espacios">
+                            <legend>Estacionamientos disponibles <span id="reserva-cantidad"></span></legend>
+                            <p id="reserva-estado" role="status" aria-live="polite">Selecciona tu vehículo e ingresa el inicio y el término.</p>
+                            <div class="reserva-grid" id="reserva-resultados"></div>
+                            <p class="reserva-seleccion" id="reserva-seleccion" role="status" aria-live="polite"></p>
+                        </fieldset>
 
-                        <div class="form-group">
-                            <label for="fechaHoraFin">Fecha y hora de término</label>
-                            <input type="datetime-local"
-                                id="fechaHoraFin"
-                                name="fechaHoraFin"
-                                required>
-                        </div>
-
-                        <button type="submit" class="primary-btn">
+                        <button type="submit" class="primary-btn" disabled>
                             Solicitar reserva
                         </button>
 
                     </form>
+                    <script src="/js/disponibilidad-estacionamientos.js" defer></script>
                 @endif
 
             </section>

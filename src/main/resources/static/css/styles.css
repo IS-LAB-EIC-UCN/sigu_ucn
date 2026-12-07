@@ -171,3 +171,194 @@ body {
     color: #1f3b73;
     font-weight: bold;
 }
+
+.vehiculos-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    gap: 24px;
+    align-items: start;
+}
+
+.reserva-panel {
+    margin-top: 24px;
+    container-type: inline-size;
+}
+
+.reserva-panel h2 {
+    margin-top: 0;
+}
+
+.reserva-panel select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #c9d2df;
+    border-radius: 8px;
+    background: white;
+    color: inherit;
+}
+
+.reserva-fechas,
+.reserva-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+}
+
+.reserva-espacios {
+    min-width: 0;
+    margin: 0 0 16px;
+    padding: 12px;
+    border: 1px solid #c9d2df;
+    border-radius: 10px;
+}
+
+.reserva-espacios legend {
+    padding: 0 6px;
+    color: #1f3b73;
+    font-weight: bold;
+}
+
+#reserva-estado {
+    margin: 0 0 8px;
+    color: #475569;
+}
+
+.reserva-grid[aria-busy="true"] {
+    min-height: 4px;
+    border-radius: 4px;
+    background: #dbe8fd;
+}
+
+.reserva-tarjeta {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 6px;
+    padding: 14px 10px 10px;
+    min-width: 0;
+    border: 2px solid #d9e3f1;
+    border-radius: 10px;
+    background: #f6f9ff;
+    color: #1f3b73;
+    text-align: center;
+    cursor: pointer;
+}
+
+.reserva-tarjeta--docentes {
+    background: #f7f3fc;
+    color: #57367b;
+}
+
+.reserva-tarjeta input {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: #1f3b73;
+}
+
+.reserva-tarjeta:has(input:focus-visible),
+.reserva-panel button:focus-visible {
+    outline: 3px solid #315da9;
+    outline-offset: 2px;
+}
+
+.reserva-tarjeta:has(input:checked) {
+    border-color: currentColor;
+    box-shadow: 0 0 0 1px currentColor;
+}
+
+.reserva-tarjeta-simbolo {
+    display: grid;
+    width: 32px;
+    height: 32px;
+    place-items: center;
+    border: 2px solid currentColor;
+    border-radius: 6px;
+    font-size: 1.15rem;
+    font-weight: bold;
+}
+
+.reserva-tarjeta-codigo {
+    font-size: 1.18rem;
+    overflow-wrap: anywhere;
+}
+
+.reserva-tarjeta-estado {
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: white;
+    font-size: 0.875rem;
+}
+
+.reserva-tarjeta:has(input:checked) .reserva-tarjeta-disponible,
+.reserva-tarjeta:not(:has(input:checked)) .reserva-tarjeta-seleccionada {
+    display: none;
+}
+
+.reserva-tarjeta-seleccionada,
+.reserva-seleccion {
+    font-weight: bold;
+}
+
+.reserva-seleccion {
+    margin-bottom: 0;
+    color: #1f3b73;
+}
+
+.reserva-seleccion:empty {
+    margin: 0;
+}
+
+.reserva-panel .primary-btn {
+    background: #1f3b73;
+    color: white;
+}
+
+.reserva-panel .primary-btn:disabled {
+    background: #e2e8f0;
+    color: #475569;
+    cursor: not-allowed;
+}
+
+@container (min-width: 360px) {
+    .reserva-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@container (min-width: 520px) {
+    .reserva-fechas {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@container (min-width: 560px) {
+    .reserva-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 760px) {
+    body:has(.gestion-vehiculos) .topbar {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .app-container:has(.gestion-vehiculos) {
+        display: block;
+    }
+
+    .app-container:has(.gestion-vehiculos) .sidebar {
+        width: auto;
+        border-right: 0;
+        border-bottom: 1px solid #e2e7ef;
+    }
+
+    .content-area:has(.gestion-vehiculos) {
+        padding: 12px;
+    }
+}

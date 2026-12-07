@@ -17,11 +17,13 @@ import java.util.regex.Pattern;
 import java.util.function.BiFunction;
 
 import cl.ucn.app.controller.AdminEstacionamientoController;
+import cl.ucn.app.controller.EstacionamientoController;
 import cl.ucn.app.controller.ReservaEstacionamientoController;
 import cl.ucn.app.controller.VehiculoController;
 import cl.ucn.app.model.Estacionamiento;
 import cl.ucn.app.model.ReservaEstacionamiento;
 import cl.ucn.app.model.Rol;
+import cl.ucn.app.model.TipoEstacionamiento;
 import cl.ucn.app.model.Usuario;
 import cl.ucn.app.model.Vehiculo;
 import cl.ucn.app.repository.EstacionamientoRepository;
@@ -43,6 +45,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -61,6 +64,10 @@ class ReservaEstacionamientoWebTest {
     private static final String PERSONAL = "/estacionamientos/vehiculos/nuevo";
     private static final String ADMIN = "/estacionamientos/admin/reservas";
     private static final String CANCELAR = "/estacionamientos/reservas/";
+    private static final String DISPONIBILIDAD = "/estacionamientos/disponibilidad";
+    private static final String RESERVAR = "/estacionamientos/reservar";
+    private static final String SCRIPT_DISPONIBILIDAD = "/js/disponibilidad-estacionamientos.js";
+    private static final String FECHAS = "fechaHoraInicio=2030-01-01T10:00&fechaHoraFin=2030-01-01T11:00";
     private static final LocalDateTime AHORA = LocalDateTime.of(2030, 1, 1, 9, 0);
     private static final Pattern FORMULARIO = Pattern.compile("<form\\s+method=\"post\"\\s+action=\"([^\"]+)\"\\s*>");
 
@@ -70,6 +77,8 @@ class ReservaEstacionamientoWebTest {
     private Javalin app;
     private HttpClient http;
     private ReservaEstacionamientoRepository reservas;
+    private VehiculoRepository vehiculosRepo;
+    private EstacionamientoRepository espacios;
     private VehiculoService vehiculos;
     private EntityManager em;
     private Usuario propietario;
@@ -81,29 +90,37 @@ class ReservaEstacionamientoWebTest {
         reservas = mock(ReservaEstacionamientoRepository.class);
         vehiculos = mock(VehiculoService.class);
         em = mock(EntityManager.class);
-        var espacios = mock(EstacionamientoRepository.class);
+        vehiculosRepo = mock(VehiculoRepository.class);
+        espacios = mock(EstacionamientoRepository.class);
         propietario = usuario(1L, "Propietaria", "DOCENTE", true);
         administrador = usuario(2L, "Administrador", "ADMIN", true);
         usuario(3L, "Cuenta inactiva", "ADMIN", false);
+        usuario(4L, "Cuenta sin permiso", "VISITANTE", true);
+        var propio = spy(new Vehiculo("ABCD12", propietario));
+        when(propio.getId()).thenReturn(7L);
+        when(vehiculos.listarVehiculos(1L)).thenReturn(List.of(propio));
+        when(vehiculosRepo.findById(7L)).thenReturn(propio);
+        when(vehiculosRepo.findById(8L)).thenReturn(new Vehiculo("EFGH34", administrador));
         espacio = mock(Estacionamiento.class);
         when(espacio.getId()).thenReturn(10L);
         when(espacio.getCodigo()).thenReturn("C01");
-        when(espacios.conEstacionamientoBloqueado(eq(10L), any())).thenAnswer(invocacion -> {
-            BiFunction<EntityManager, Estacionamiento, Object> operacion = invocacion.getArgument(1);
-            return operacion.apply(em, espacio);
-        });
+        when(espacio.getTipo()).thenReturn(TipoEstacionamiento.COMUN);
+        when(espacio.getHabilitado()).thenReturn(true);
+        configurarEspacioBloqueado(espacio);
 
         ZoneId zona = ZoneId.of("America/Santiago");
         Clock clock = Clock.fixed(AHORA.atZone(zona).toInstant(), zona);
         var service = new ReservaEstacionamientoService(reservas, mock(UsuarioRepository.class),
-                mock(VehiculoRepository.class), espacios, clock);
+                vehiculosRepo, espacios, clock);
         var renderer = new JavalinJte(TemplateEngine.create(new ResourceCodeResolver("jte"),
                 jteClasses, ContentType.Html, getClass().getClassLoader()));
         app = Javalin.create(config -> {
             config.fileRenderer(renderer);
+            config.staticFiles.add("/static");
             VehiculoRoutes.register(config, new VehiculoController(vehiculos, service));
             EstacionamientoRoutes.register(config, new AdminEstacionamientoController(
-                    new EstacionamientoService(espacios, reservas, clock)), new ReservaEstacionamientoController(service));
+                    new EstacionamientoService(espacios, reservas, clock)), new ReservaEstacionamientoController(service),
+                    new EstacionamientoController(service));
             config.routes.get("/sesion-de-prueba/{id}", ctx -> {
                 long id = Long.parseLong(ctx.pathParam("id"));
                 ctx.sessionAttribute("usuarioId", id);
@@ -152,6 +169,7 @@ class ReservaEstacionamientoWebTest {
         var despues = get(PERSONAL).body();
         assertTrue(despues.contains("Reserva cancelada correctamente."));
         assertTrue(formulariosDeCancelacion(despues).isEmpty());
+        assertFormularioDisponibilidad(despues);
         assertFalse(get(PERSONAL).body().contains("Reserva cancelada correctamente."));
     }
 
@@ -233,6 +251,228 @@ class ReservaEstacionamientoWebTest {
         assertTrue(respuesta.body().contains("Patente inválida."));
         assertTrue(respuesta.body().contains("Mis reservas"));
         assertEquals(List.of(CANCELAR + "100/cancelar"), formulariosDeCancelacion(respuesta.body()));
+        assertFormularioDisponibilidad(respuesta.body());
+    }
+
+    @Test
+    void renderizaElFormularioAunqueElCatalogoEsteVacioYSirveElScriptDesdeJavalin() throws Exception {
+        iniciarSesion(1L);
+
+        var pagina = get(PERSONAL);
+        assertEquals(200, pagina.statusCode());
+        assertFormularioDisponibilidad(pagina.body());
+        assertTrue(pagina.body().contains("value=\"7\""));
+        assertTrue(pagina.body().contains("ABCD12"));
+        assertFalse(pagina.body().contains("<select id=\"estacionamientoId\""));
+        assertTrue(pagina.body().indexOf("id=\"vehiculoId\"") < pagina.body().indexOf("id=\"fechaHoraInicio\""));
+        assertTrue(pagina.body().indexOf("id=\"fechaHoraInicio\"") < pagina.body().indexOf("id=\"fechaHoraFin\""));
+        assertTrue(pagina.body().indexOf("id=\"fechaHoraFin\"") < pagina.body().indexOf("id=\"reserva-resultados\""));
+        assertTrue(pagina.body().indexOf("id=\"reserva-resultados\"") < pagina.body().indexOf("disabled"));
+        verifyNoInteractions(espacios);
+
+        var script = get(SCRIPT_DISPONIBILIDAD);
+        assertEquals(200, script.statusCode());
+        assertTrue(script.headers().firstValue("Content-Type").orElseThrow().contains("javascript"));
+        assertTrue(script.body().contains("new AbortController()"));
+        assertTrue(script.body().contains("radio.name = \"estacionamientoId\""));
+    }
+
+    @Test
+    void muestraComoRegistrarUnVehiculoCuandoElUsuarioNoTieneNinguno() throws Exception {
+        iniciarSesion(2L);
+
+        var pagina = get(PERSONAL);
+        assertEquals(200, pagina.statusCode());
+        assertTrue(pagina.body().contains("Primero debes registrar un vehículo"));
+        assertTrue(pagina.body().contains("Mis reservas"));
+        assertTrue(pagina.body().contains("action=\"/estacionamientos/vehiculos\""));
+        assertFalse(pagina.body().contains("id=\"formulario-reserva\""));
+        assertFalse(pagina.body().contains(SCRIPT_DISPONIBILIDAD));
+    }
+
+    @Test
+    void disponibilidadDevuelveSoloLosCamposAcordadosConIdDecimalYUtf8() throws Exception {
+        var segundo = mock(Estacionamiento.class);
+        when(segundo.getId()).thenReturn(Long.MAX_VALUE);
+        when(segundo.getCodigo()).thenReturn("Ñ\"\\\t\n\r\b\f\0\37 🚗");
+        when(segundo.getTipo()).thenReturn(TipoEstacionamiento.DOCENTES);
+        when(espacios.findDisponiblesEnIntervalo(any(), any(), any())).thenReturn(List.of(espacio, segundo));
+        iniciarSesion(1L);
+
+        assertJson(get(consulta(7)), 200, "{\"estacionamientos\":["
+                + "{\"id\":\"10\",\"codigo\":\"C01\",\"tipo\":\"COMUN\"},"
+                + "{\"id\":\"9223372036854775807\",\"codigo\":\"Ñ\\\"\\\\"
+                + "\\u0009\\u000a\\u000d\\u0008\\u000c\\u0000\\u001f 🚗\",\"tipo\":\"DOCENTES\"}]}");
+        verify(reservas, never()).save(any(), any());
+    }
+
+    @Test
+    void disponibilidadVaciaEsUnaConsultaExitosa() throws Exception {
+        iniciarSesion(1L);
+
+        assertJson(get(consulta(7)), 200, "{\"estacionamientos\":[]}");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "", "?" + FECHAS, "?vehiculoId=7&fechaHoraInicio=2030-01-01T10:00",
+        "?vehiculoId=7&fechaHoraFin=2030-01-01T11:00",
+        "?vehiculoId=7&vehiculoId=7&" + FECHAS, "?vehiculoId=7&vehiculoId=8&" + FECHAS,
+        "?vehiculoId=7&" + FECHAS + "&fechaHoraInicio=2030-01-01T10:00",
+        "?vehiculoId=7&" + FECHAS + "&fechaHoraFin=2030-01-01T11:00",
+        "?vehiculoId=&" + FECHAS, "?vehiculoId=%20&" + FECHAS, "?vehiculoId=abc&" + FECHAS,
+        "?vehiculoId=0&" + FECHAS, "?vehiculoId=-7&" + FECHAS, "?vehiculoId=9223372036854775808&" + FECHAS,
+        "?vehiculoId=7&fechaHoraInicio=2030-02-30T10:00&fechaHoraFin=2030-03-01T11:00",
+        "?vehiculoId=7&fechaHoraInicio=2030-01-01T10:00&fechaHoraFin=2030-01-01T11:00Z",
+        "?vehiculoId=7&fechaHoraInicio=2030-01-01T10:00&fechaHoraFin=2030-01-01T10:00",
+        "?vehiculoId=7&fechaHoraInicio=2030-01-01T08:59&fechaHoraFin=2030-01-01T11:00"
+    })
+    void rechazaParametrosAusentesRepetidosOMalFormadosEIntervalosInvalidos(String query) throws Exception {
+        iniciarSesion(1L);
+
+        assertJson(get(DISPONIBILIDAD + query), 400,
+                "{\"codigo\":\"PARAMETROS_INVALIDOS\",\"mensaje\":\"Revisa el vehículo y el intervalo solicitado.\"}");
+        verifyNoInteractions(reservas, vehiculosRepo, espacios);
+    }
+
+    @Test
+    void ignoraLaIdentidadDeLaConsultaSiNoExisteSesion() throws Exception {
+        assertJson(get(consulta(7) + "&usuarioId=1"), 401,
+                "{\"codigo\":\"SESION_REQUERIDA\",\"mensaje\":\"Inicia sesión para consultar disponibilidad.\"}");
+        verifyNoInteractions(reservas, vehiculosRepo, espacios);
+    }
+
+    @ParameterizedTest
+    @ValueSource(longs = {3, 4, 999})
+    void rechazaCuentaInactivaRolNoAutorizadoYUsuarioDeSesionInexistente(long id) throws Exception {
+        iniciarSesion(id);
+
+        assertJson(get(consulta(7) + "&usuarioId=1&usuarioRol=DOCENTE"), 403,
+                "{\"codigo\":\"ACCESO_DENEGADO\",\"mensaje\":\"Tu cuenta no tiene acceso a esta consulta.\"}");
+        verify(reservas).findUsuarioConRol(id);
+        verify(reservas, never()).findUsuarioConRol(1L);
+        verifyNoInteractions(vehiculosRepo, espacios);
+    }
+
+    @Test
+    void ocultaSiElVehiculoEsAjenoOInexistenteAunqueSeEnviaOtroUsuario() throws Exception {
+        iniciarSesion(1L);
+        String cuerpo = "{\"codigo\":\"VEHICULO_NO_DISPONIBLE\",\"mensaje\":\"No se encontró el vehículo solicitado.\"}";
+
+        assertJson(get(consulta(8) + "&usuarioId=2"), 404, cuerpo);
+        assertJson(get(consulta(999)), 404, cuerpo);
+        verify(reservas, never()).findUsuarioConRol(2L);
+        verifyNoInteractions(espacios);
+    }
+
+    @Test
+    void informaConflictoSinDetallesDeLaReserva() throws Exception {
+        when(reservas.existsOverlappingReservationForVehicle(eq(7L), any(), any())).thenReturn(true);
+        iniciarSesion(1L);
+
+        assertJson(get(consulta(7)), 409, "{\"codigo\":\"VEHICULO_CONFLICTO\","
+                + "\"mensaje\":\"El vehículo ya tiene una reserva en ese horario.\"}");
+        verifyNoInteractions(espacios);
+    }
+
+    @Test
+    void ocultaLosDetallesDeUnErrorInesperado() throws Exception {
+        when(espacios.findDisponiblesEnIntervalo(any(), any(), any()))
+                .thenThrow(new IllegalStateException("Detalle interno de persistencia"));
+        iniciarSesion(1L);
+
+        assertJson(get(consulta(7)), 500, "{\"codigo\":\"ERROR_INTERNO\","
+                + "\"mensaje\":\"No se pudo consultar la disponibilidad. Inténtalo nuevamente.\"}");
+    }
+
+    @Test
+    void registroConservaElAvisoDeAccesoDenegadoYLaRedireccion() throws Exception {
+        iniciarSesion(4L);
+
+        assertRedireccion(post(RESERVAR, "vehiculoId=7&estacionamientoId=10&" + FECHAS),
+                302, PERSONAL + "?errorReserva=1");
+        var pagina = get(PERSONAL + "?errorReserva=1");
+        assertEquals(200, pagina.statusCode());
+        assertTrue(pagina.body().contains("Tu rol no permite reservar estacionamientos."));
+        verify(reservas, never()).save(any(), any());
+    }
+
+    @Test
+    void registroValidoTodaviaGuardaYRedirige() throws Exception {
+        iniciarSesion(1L);
+
+        assertRedireccion(post(RESERVAR, "vehiculoId=7&estacionamientoId=10&" + FECHAS),
+                302, PERSONAL + "?reserva=1");
+        verify(reservas).save(eq(em), any(ReservaEstacionamiento.class));
+    }
+
+    @Test
+    void registroDeVehiculoAjenoEInexistenteMuestraElMismoAvisoYConservaElFormulario() throws Exception {
+        iniciarSesion(1L);
+        String destino = PERSONAL + "?errorReserva=1";
+
+        assertRedireccion(post(RESERVAR, "vehiculoId=8&estacionamientoId=10&" + FECHAS), 302, destino);
+        var ajeno = get(destino);
+        assertRedireccion(post(RESERVAR, "vehiculoId=999&estacionamientoId=10&" + FECHAS), 302, destino);
+        var inexistente = get(destino);
+
+        assertEquals(200, ajeno.statusCode());
+        assertEquals(200, inexistente.statusCode());
+        assertEquals(ajeno.body(), inexistente.body());
+        assertTrue(ajeno.body().contains("No se encontró el vehículo solicitado."));
+        assertFormularioDisponibilidad(ajeno.body());
+        verifyNoInteractions(espacios);
+        verify(reservas, never()).save(any(), any());
+    }
+
+    @Test
+    void registroAceptaElIdDe64BitsDevueltoPorDisponibilidad() throws Exception {
+        var seleccion = mock(Estacionamiento.class);
+        when(seleccion.getId()).thenReturn(Long.MAX_VALUE);
+        when(seleccion.getCodigo()).thenReturn("D01");
+        when(seleccion.getTipo()).thenReturn(TipoEstacionamiento.DOCENTES);
+        when(seleccion.getHabilitado()).thenReturn(true);
+        configurarEspacioBloqueado(seleccion);
+        when(espacios.findDisponiblesEnIntervalo(any(), any(), any())).thenReturn(List.of(seleccion));
+        iniciarSesion(1L);
+
+        var respuesta = get(consulta(7));
+        assertEquals(200, respuesta.statusCode());
+        var id = Pattern.compile("\"id\":\"([0-9]+)\"").matcher(respuesta.body());
+        assertTrue(id.find());
+        assertEquals(Long.toString(Long.MAX_VALUE), id.group(1));
+        assertRedireccion(post(RESERVAR, "vehiculoId=7&estacionamientoId=" + id.group(1) + "&" + FECHAS),
+                302, PERSONAL + "?reserva=1");
+        verify(espacios).conEstacionamientoBloqueado(eq(Long.MAX_VALUE), any());
+        verify(reservas).save(eq(em), any(ReservaEstacionamiento.class));
+    }
+
+    private void configurarEspacioBloqueado(Estacionamiento espacioBloqueado) {
+        when(espacios.conEstacionamientoBloqueado(eq(espacioBloqueado.getId()), any())).thenAnswer(invocacion -> {
+            BiFunction<EntityManager, Estacionamiento, Object> operacion = invocacion.getArgument(1);
+            return operacion.apply(em, espacioBloqueado);
+        });
+    }
+
+    private void assertFormularioDisponibilidad(String html) {
+        assertTrue(html.contains("id=\"formulario-reserva\""));
+        assertTrue(html.contains("method=\"post\" action=\"" + RESERVAR + "\""));
+        assertTrue(html.contains("data-disponibilidad=\"" + DISPONIBILIDAD + "\""));
+        assertTrue(html.contains("id=\"reserva-resultados\""));
+        assertTrue(html.contains("class=\"primary-btn\" disabled"));
+        assertTrue(html.contains("src=\"" + SCRIPT_DISPONIBILIDAD + "\" defer"));
+    }
+
+    private String consulta(long vehiculoId) {
+        return DISPONIBILIDAD + "?vehiculoId=" + vehiculoId + "&" + FECHAS;
+    }
+
+    private void assertJson(HttpResponse<String> respuesta, int estado, String cuerpo) {
+        assertEquals(estado, respuesta.statusCode());
+        String tipo = respuesta.headers().firstValue("Content-Type").orElseThrow();
+        assertTrue(tipo.matches("(?i)application/json\\s*;\\s*charset=utf-8"), tipo);
+        assertEquals("no-store", respuesta.headers().firstValue("Cache-Control").orElseThrow());
+        assertEquals(cuerpo, respuesta.body());
     }
 
     private Usuario usuario(long id, String nombre, String rol, boolean activo) {

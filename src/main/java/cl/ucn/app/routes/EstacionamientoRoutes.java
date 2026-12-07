@@ -14,16 +14,20 @@ public final class EstacionamientoRoutes {
     public static void register(JavalinConfig config) {
         register(config,
                 new AdminEstacionamientoController(),
-                new ReservaEstacionamientoController());
+                new ReservaEstacionamientoController(),
+                new EstacionamientoController());
 
         IngresoEstacionamientoRoutes.register(config);
     }
 
     static void register(JavalinConfig config, AdminEstacionamientoController adminController,
             ReservaEstacionamientoController reservas) {
-        EstacionamientoController controller =
-                new EstacionamientoController();
+        register(config, adminController, reservas, new EstacionamientoController());
+    }
 
+    static void register(JavalinConfig config, AdminEstacionamientoController adminController,
+            ReservaEstacionamientoController reservas, EstacionamientoController controller) {
+        config.routes.get("/estacionamientos/disponibilidad", controller::consultarDisponibilidad);
         config.routes.post(
                 "/estacionamientos/reservar",
                 controller::registrarReserva

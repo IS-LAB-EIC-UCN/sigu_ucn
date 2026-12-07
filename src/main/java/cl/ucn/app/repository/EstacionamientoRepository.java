@@ -1,7 +1,9 @@
 
 package cl.ucn.app.repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 import java.util.Objects;
 import java.util.function.BiFunction;
 import java.util.function.Function;
@@ -89,33 +91,30 @@ public class EstacionamientoRepository {
         }
     }
 
-    public List<Estacionamiento> findDisponiblesParaUsuario(boolean esDocente) {
-        EntityManager em = entityManagerSupplier.get();
+    public List<Estacionamiento> findDisponiblesEnIntervalo(
+            LocalDateTime inicio, LocalDateTime fin, Set<TipoEstacionamiento> tiposPermitidos) {
+        if (tiposPermitidos.isEmpty()) {
+            return List.of();
+        }
 
-        try {
-            String jpql;
-
-            if (esDocente) {
-                jpql = "SELECT e FROM Estacionamiento e "
-                        + "WHERE e.habilitado = true "
-                        + "ORDER BY e.codigo";
-            } else {
-                jpql = "SELECT e FROM Estacionamiento e "
-                        + "WHERE e.habilitado = true "
-                        + "AND e.tipo = :tipo "
-                        + "ORDER BY e.codigo";
-            }
-
-            var query = em.createQuery(jpql, Estacionamiento.class);
-
-            if (!esDocente) {
-                query.setParameter("tipo", TipoEstacionamiento.COMUN);
-            }
-
-            return query.getResultList();
-
-        } finally {
-            em.close();
+        try (EntityManager em = entityManagerSupplier.get()) {
+            return em.createQuery("""
+                    SELECT e FROM Estacionamiento e
+                    WHERE e.habilitado = true
+                      AND e.tipo IN :tiposPermitidos
+                      AND NOT EXISTS (
+                          SELECT r.id FROM ReservaEstacionamiento r
+                          WHERE r.estacionamiento = e
+                            AND r.estado IN ('PENDIENTE', 'APROBADA')
+                            AND r.fechaHoraInicio < :fin
+                            AND r.fechaHoraFin > :inicio
+                      )
+                    ORDER BY e.codigo
+                    """, Estacionamiento.class)
+                    .setParameter("tiposPermitidos", tiposPermitidos)
+                    .setParameter("inicio", inicio)
+                    .setParameter("fin", fin)
+                    .getResultList();
         }
     }
 
