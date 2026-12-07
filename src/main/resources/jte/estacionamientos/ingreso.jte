@@ -18,6 +18,8 @@
                 <a href="/estacionamientos/vehiculos/nuevo">
                     Volver a estacionamientos
                 </a>
+                |
+                <a href="/estacionamientos/salida">Registrar salida</a>
             </p>
 
             @if(!mensaje.isBlank())

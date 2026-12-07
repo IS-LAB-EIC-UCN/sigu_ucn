@@ -18,6 +18,7 @@ public final class EstacionamientoRoutes {
                 new EstacionamientoController());
 
         IngresoEstacionamientoRoutes.register(config);
+        SalidaEstacionamientoRoutes.register(config);
     }
 
     static void register(JavalinConfig config, AdminEstacionamientoController adminController,

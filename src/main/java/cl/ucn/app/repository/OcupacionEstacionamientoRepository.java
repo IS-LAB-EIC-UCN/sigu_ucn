@@ -293,6 +293,68 @@ public class OcupacionEstacionamientoRepository {
                 .getResultList();
     }
 
+    // ===== HU-07: salida y tiempo de uso =====
+
+    /**
+     * HU-07-01: ocupación activa (sin salida) del vehículo, o null si no tiene ingreso.
+     * Llamar después de bloquearVehiculo para evitar salidas duplicadas concurrentes.
+     */
+    public OcupacionEstacionamiento buscarOcupacionActivaPorVehiculo(
+            EntityManager em, Long vehiculoId) {
+
+        return em.createQuery(
+                "SELECT o FROM OcupacionEstacionamiento o "
+                + "WHERE o.vehiculo.id = :vehiculo "
+                + "AND o.fechaHoraSalida IS NULL",
+                OcupacionEstacionamiento.class)
+                .setParameter("vehiculo", vehiculoId)
+                .getResultList()
+                .stream().findFirst().orElse(null);
+    }
+
+    /** HU-07-02/04: persiste la hora de salida; con eso el espacio queda libre. */
+    public void guardarSalida(
+            EntityManager em, OcupacionEstacionamiento ocupacion) {
+
+        em.flush();
+    }
+
+    /**
+     * HU-07-04: inicio de la primera reserva de otra persona en el mismo espacio
+     * que se cruzó con la estadía (sobretiempo). Null si ninguna se vio afectada.
+     */
+    public LocalDateTime buscarInicioReservaAfectada(
+            EntityManager em, Long espacioId, Long reservaPropiaId,
+            LocalDateTime desde, LocalDateTime hasta) {
+
+        return em.createQuery(
+                "SELECT MIN(r.fechaHoraInicio) FROM ReservaEstacionamiento r "
+                + "WHERE r.estacionamiento.id = :espacio "
+                + "AND r.id <> :propia "
+                + "AND r.estado IN ('PENDIENTE', 'APROBADA') "
+                + "AND r.fechaHoraInicio < :hasta "
+                + "AND r.fechaHoraFin > :desde", LocalDateTime.class)
+                .setParameter("espacio", espacioId)
+                .setParameter("propia", reservaPropiaId == null ? -1L : reservaPropiaId)
+                .setParameter("desde", desde)
+                .setParameter("hasta", hasta)
+                .getSingleResult();
+    }
+
+    /** HU-07-06: vehículos que siguen dentro, para mostrarlos al encargado. */
+    public List<OcupacionEstacionamiento> listarOcupacionesActivas(
+            EntityManager em) {
+
+        return em.createQuery(
+                "SELECT o FROM OcupacionEstacionamiento o "
+                + "JOIN FETCH o.vehiculo "
+                + "JOIN FETCH o.estacionamiento "
+                + "WHERE o.fechaHoraSalida IS NULL "
+                + "ORDER BY o.fechaHoraIngreso",
+                OcupacionEstacionamiento.class)
+                .getResultList();
+    }
+
     public List<AutorizacionIngreso> listarAutorizacionesVigentes(
             EntityManager em, LocalDateTime ahora) {
 
