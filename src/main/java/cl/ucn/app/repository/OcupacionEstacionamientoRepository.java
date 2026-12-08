@@ -1,17 +1,25 @@
 
 package cl.ucn.app.repository;
 
-import cl.ucn.app.config.JPAUtil;
-import cl.ucn.app.model.*;
-import jakarta.persistence.*;
-import org.postgresql.util.PSQLException;
-
 import java.sql.SQLException;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
 import java.util.function.Supplier;
-import java.util.List;
+
+import org.postgresql.util.PSQLException;
+
+import cl.ucn.app.config.JPAUtil;
+import cl.ucn.app.model.AutorizacionIngreso;
+import cl.ucn.app.model.Estacionamiento;
+import cl.ucn.app.model.OcupacionEstacionamiento;
+import cl.ucn.app.model.ReservaEstacionamiento;
+import cl.ucn.app.model.Usuario;
+import cl.ucn.app.model.Vehiculo;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityTransaction;
+import jakarta.persistence.LockModeType;
 
 public class OcupacionEstacionamientoRepository {
 
@@ -354,6 +362,67 @@ public class OcupacionEstacionamientoRepository {
                 OcupacionEstacionamiento.class)
                 .getResultList();
     }
+
+    
+public List<OcupacionEstacionamiento> buscarHistorial(
+        EntityManager em,
+        Long usuarioId,
+        String patente,
+        LocalDateTime fechaDesde,
+        LocalDateTime fechaHasta) {
+
+        StringBuilder jpql = new StringBuilder(
+                "SELECT o FROM OcupacionEstacionamiento o "
+                + "JOIN FETCH o.vehiculo v "
+                + "JOIN FETCH v.propietario propietario "
+                + "JOIN FETCH o.estacionamiento "
+                + "JOIN FETCH o.registradoPor "
+                + "WHERE 1=1 "
+        );
+
+        if (usuarioId != null) {
+            jpql.append("AND propietario.id = :usuarioId ");
+        }
+
+        if (patente != null && !patente.isBlank()) {
+            jpql.append("AND UPPER(v.patente) LIKE :patente ");
+        }
+
+        if (fechaDesde != null) {
+            jpql.append("AND o.fechaHoraIngreso >= :fechaDesde ");
+        }
+
+        if (fechaHasta != null) {
+            jpql.append("AND o.fechaHoraIngreso < :fechaHasta ");
+        }
+
+        jpql.append("ORDER BY o.fechaHoraIngreso DESC, o.id DESC");
+
+        var query = em.createQuery(
+                jpql.toString(),
+                OcupacionEstacionamiento.class
+        );
+
+        if (usuarioId != null) {
+            query.setParameter("usuarioId", usuarioId);
+        }
+
+        if (patente != null && !patente.isBlank()) {
+            query.setParameter("patente", patente);
+        }
+
+        if (fechaDesde != null) {
+            query.setParameter("fechaDesde", fechaDesde);
+        }
+
+        if (fechaHasta != null) {
+            query.setParameter("fechaHasta", fechaHasta);
+        }
+
+        return query.getResultList();
+    }
+
+
 
     public List<AutorizacionIngreso> listarAutorizacionesVigentes(
             EntityManager em, LocalDateTime ahora) {

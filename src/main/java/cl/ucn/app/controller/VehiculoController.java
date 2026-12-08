@@ -1,16 +1,15 @@
 package cl.ucn.app.controller;
 
 import java.util.Map;
+import static java.util.Map.entry;
 import java.util.Objects;
 
+import cl.ucn.app.service.IngresoEstacionamientoService;
 import cl.ucn.app.service.ReservaEstacionamientoService;
 import cl.ucn.app.service.ReservaEstacionamientoService.AccesoDenegadoException;
 import cl.ucn.app.service.VehiculoService;
-import cl.ucn.app.service.IngresoEstacionamientoService;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
-
-import static java.util.Map.entry;
 
 public class VehiculoController {
     private final VehiculoService vehiculoService;
@@ -94,7 +93,8 @@ public class VehiculoController {
                     entry("reservaError", reservaError),
                     entry("reservas", reservas),
                     entry("mensajeCancelacion", aviso.mensaje()),
-                    entry("errorCancelacion", aviso.error())
+                    entry("errorCancelacion", aviso.error()),
+                    entry("mostrarAccesoHistorial", true)
             ));
         } catch (AccesoDenegadoException accesoDenegado) {
             ctx.status(HttpStatus.FORBIDDEN).result(accesoDenegado.getMessage());

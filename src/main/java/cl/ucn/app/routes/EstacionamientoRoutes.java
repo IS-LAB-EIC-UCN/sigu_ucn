@@ -3,6 +3,7 @@ package cl.ucn.app.routes;
 
 import cl.ucn.app.controller.AdminEstacionamientoController;
 import cl.ucn.app.controller.EstacionamientoController;
+import cl.ucn.app.controller.HistorialEstacionamientoController;
 import cl.ucn.app.controller.ReservaEstacionamientoController;
 import io.javalin.config.JavalinConfig;
 
@@ -19,6 +20,14 @@ public final class EstacionamientoRoutes {
 
         IngresoEstacionamientoRoutes.register(config);
         SalidaEstacionamientoRoutes.register(config);
+
+        HistorialEstacionamientoController historialController =
+            new HistorialEstacionamientoController();
+
+        config.routes.get(
+                "/estacionamientos/historial",
+                historialController::mostrar
+        );
     }
 
     static void register(JavalinConfig config, AdminEstacionamientoController adminController,

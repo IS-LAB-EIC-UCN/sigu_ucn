@@ -218,4 +218,66 @@ public class ReservaEstacionamientoRepository {
             em.close();
         }
     }
+
+    
+public List<ReservaEstacionamiento> buscarHistorial(
+        Long usuarioId,
+        String patente,
+        LocalDateTime fechaDesde,
+        LocalDateTime fechaHasta) {
+
+        try (EntityManager em = entityManagerSupplier.get()) {
+
+            StringBuilder jpql = new StringBuilder(
+                    "SELECT r FROM ReservaEstacionamiento r "
+                    + "JOIN FETCH r.usuario "
+                    + "JOIN FETCH r.vehiculo v "
+                    + "JOIN FETCH r.estacionamiento "
+                    + "WHERE 1=1 "
+            );
+
+            if (usuarioId != null) {
+                jpql.append("AND r.usuario.id = :usuarioId ");
+            }
+
+            if (patente != null && !patente.isBlank()) {
+                jpql.append("AND UPPER(v.patente) LIKE :patente ");
+            }
+
+            if (fechaDesde != null) {
+                jpql.append("AND r.fechaHoraInicio >= :fechaDesde ");
+            }
+
+            if (fechaHasta != null) {
+                jpql.append("AND r.fechaHoraInicio < :fechaHasta ");
+            }
+
+            jpql.append("ORDER BY r.fechaHoraInicio DESC, r.id DESC");
+
+            var query = em.createQuery(
+                    jpql.toString(),
+                    ReservaEstacionamiento.class
+            );
+
+            if (usuarioId != null) {
+                query.setParameter("usuarioId", usuarioId);
+            }
+
+            if (patente != null && !patente.isBlank()) {
+                query.setParameter("patente", patente);
+            }
+
+            if (fechaDesde != null) {
+                query.setParameter("fechaDesde", fechaDesde);
+            }
+
+            if (fechaHasta != null) {
+                query.setParameter("fechaHasta", fechaHasta);
+            }
+
+            return query.getResultList();
+        }
+    }
+
+
 }

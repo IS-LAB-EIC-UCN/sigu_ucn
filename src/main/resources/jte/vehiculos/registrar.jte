@@ -6,6 +6,7 @@
 @param String usuarioNombre
 @param boolean mostrarAccesoAdmin
 @param boolean mostrarAccesoIngreso
+@param boolean mostrarAccesoHistorial
 @param String patente
 @param String error
 @param String mensaje
@@ -38,6 +39,14 @@
                 <p>
                     <a href="/estacionamientos/ingreso">
                         Registrar ingreso de vehículos
+                    </a>
+                </p>
+            @endif
+
+            @if(mostrarAccesoHistorial)
+                <p>
+                    <a href="/estacionamientos/historial">
+                        Consultar historial de estacionamientos
                     </a>
                 </p>
             @endif
