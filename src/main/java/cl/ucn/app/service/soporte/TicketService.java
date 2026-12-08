@@ -2,10 +2,13 @@ package cl.ucn.app.service.soporte;
 
 import cl.ucn.app.model.Usuario;
 import cl.ucn.app.model.soporte.Ticket;
+import cl.ucn.app.model.soporte.Categoria;
 import cl.ucn.app.model.soporte.TecnicoDisponible;
 import cl.ucn.app.repository.UsuarioRepository;
+import cl.ucn.app.repository.soporte.CategoriaRepository;
 import cl.ucn.app.repository.soporte.JpaPermisosSoporteRepository;
 import cl.ucn.app.repository.soporte.JpaTicketRepository;
+import cl.ucn.app.repository.soporte.JpaCategoriaRepository;
 import cl.ucn.app.repository.soporte.PermisosSoporteRepository;
 import cl.ucn.app.repository.soporte.TicketRepository;
 
@@ -16,15 +19,22 @@ public class TicketService {
     private final TicketRepository ticketRepository;
     private final UsuarioRepository usuarioRepository;
     private final PermisosSoporteRepository permisosRepository;
+    private final CategoriaRepository categoriaRepository;
 
     public TicketService() {
         this(new JpaTicketRepository(), new UsuarioRepository(), new JpaPermisosSoporteRepository());
     }
 
     public TicketService(TicketRepository ticketRepository, UsuarioRepository usuarioRepository, PermisosSoporteRepository permisos) {
+        this(ticketRepository, usuarioRepository, permisos, new JpaCategoriaRepository());
+    }
+
+    public TicketService(TicketRepository ticketRepository, UsuarioRepository usuarioRepository,
+                         PermisosSoporteRepository permisos, CategoriaRepository categoriaRepository) {
         this.ticketRepository = Objects.requireNonNull(ticketRepository);
         this.usuarioRepository = Objects.requireNonNull(usuarioRepository);
         this.permisosRepository = Objects.requireNonNull(permisos);
+        this.categoriaRepository = Objects.requireNonNull(categoriaRepository);
     }
 
     public Ticket crearTicket(String titulo, String descripcion, Long usuarioId) {
@@ -115,6 +125,18 @@ public class TicketService {
         return ticketRepository.cerrarTicket(ticketId, tecnicoId, resolucion.trim());
     }
 
+    public List<Categoria> listarCategorias(Long tecnicoId) {
+        exigirTecnico(tecnicoId);
+        return categoriaRepository.listar();
+    }
+
+    public Ticket clasificarTicket(Long ticketId, Long categoriaId, Long tecnicoId) {
+        exigirTecnico(tecnicoId);
+        validarId(ticketId, "Ticket");
+        validarId(categoriaId, "Categoría");
+        return ticketRepository.clasificarTicket(ticketId, categoriaId, tecnicoId);
+    }
+
     private void exigirAdministrador(Long usuarioId) {
         if (!esAdministrador(usuarioId)) {
             throw new SecurityException("Solo un administrador puede asignar tickets.");
@@ -123,7 +145,7 @@ public class TicketService {
 
     private void exigirTecnico(Long usuarioId) {
         if (usuarioId == null || !permisosRepository.esTecnico(usuarioId)) {
-            throw new SecurityException("Solo un técnico puede modificar el estado del ticket.");
+            throw new SecurityException("Solo un técnico puede realizar esta operación.");
         }
     }
 

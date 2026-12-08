@@ -134,6 +134,31 @@ public class SoporteController {
         });
     }
 
+    public void listarCategorias(Context ctx) {
+        if (!validarSesion(ctx)) return;
+
+        ejecutar(ctx, () -> responderOk(ctx, "Categorías disponibles.",
+                ticketService.listarCategorias(ctx.sessionAttribute("usuarioId"))));
+    }
+
+    public void clasificarTicket(Context ctx) {
+        if (!validarSesion(ctx) || !validarCsrf(ctx, ctx.header("X-CSRF-Token"))) {
+            return;
+        }
+
+        ejecutar(ctx, () -> {
+            Long id = leerId(ctx);
+            ClasificacionRequest solicitud = leerCuerpo(ctx, ClasificacionRequest.class);
+            Long usuarioId = ctx.sessionAttribute("usuarioId");
+            Ticket ticket = ticketService.clasificarTicket(id, solicitud.categoriaId(), usuarioId);
+            responderOk(ctx, "Ticket clasificado correctamente.", Map.of(
+                    "id", ticket.getId(), "estado", ticket.getEstado().name(),
+                    "categoria", ticket.getCategoria().getNombre()));
+        });
+    }
+
+    private record ClasificacionRequest(Long categoriaId) {}
+
     private record AsignacionRequest(Long tecnicoId) {}
 
     private record CierreRequest(String resolucion) {}
@@ -143,7 +168,9 @@ public class SoporteController {
                 .map(ticket -> Map.<String, Object>of(
                         "id", ticket.getId(),
                         "titulo", ticket.getTitulo(),
-                        "estado", ticket.getEstado().name()
+                        "estado", ticket.getEstado().name(),
+                        "categoria", ticket.getCategoria() == null
+                                ? "Sin clasificar" : ticket.getCategoria().getNombre()
                 )).toList();
     }
 

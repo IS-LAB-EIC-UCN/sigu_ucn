@@ -103,6 +103,102 @@ class TicketTest {
         assertThrows(SecurityException.class, () -> ticket.cerrar(otroTecnico));
     }
 
+    @Test
+    void clasificar_porTecnicoAsignado_registraCategoriaEHistorialSinCambiarEstado() {
+        ticket.asignarTecnico(tecnico, admin);
+        Categoria categoria = new Categoria("Conectividad", "Red");
+        ticket.clasificar(categoria, tecnico);
+
+        assertSame(categoria, ticket.getCategoria());
+        assertEquals(EstadoTicket.ASIGNADO, ticket.getEstado());
+        HistorialTicket entrada = ultima(ticket.getHistorial());
+        assertSame(tecnico, entrada.getAutor());
+        assertNotNull(entrada.getFechaCambio());
+        assertEquals("Categoría asignada: Conectividad", entrada.getAccionRealizada());
+        assertNull(entrada.getEstadoAnterior());
+        assertNull(entrada.getEstadoNuevo());
+    }
+
+    @Test
+    void clasificar_enResolucion_permitePrimeraClasificacion() {
+        dejarEnResolucion();
+        Categoria categoria = new Categoria("Software", "Aplicaciones");
+        ticket.clasificar(categoria, tecnico);
+
+        assertSame(categoria, ticket.getCategoria());
+        assertEquals(EstadoTicket.EN_RESOLUCION, ticket.getEstado());
+        assertEquals("Categoría asignada: Software", ultima(ticket.getHistorial()).getAccionRealizada());
+    }
+
+    @Test
+    void clasificar_ticketYaClasificado_rechazaOperacion() {
+        ticket.asignarTecnico(tecnico, admin);
+        Categoria original = new Categoria("Hardware", "Equipos físicos");
+        Categoria nueva = new Categoria("Software", "Aplicaciones");
+        ticket.clasificar(original, tecnico);
+        int historialAnterior = ticket.getHistorial().size();
+
+        IllegalStateException excepcion = assertThrows(IllegalStateException.class,
+                () -> ticket.clasificar(nueva, tecnico));
+
+        assertEquals("El ticket ya tiene una categoría asignada.", excepcion.getMessage());
+        assertSame(original, ticket.getCategoria());
+        assertEquals(historialAnterior, ticket.getHistorial().size());
+        assertEquals(EstadoTicket.ASIGNADO, ticket.getEstado());
+    }
+
+    @Test
+    void clasificar_conMismaCategoria_rechazaOperacionSinDuplicarHistorial() {
+        dejarEnResolucion();
+        Categoria categoria = new Categoria("Hardware", null);
+        ticket.clasificar(categoria, tecnico);
+        int historialAnterior = ticket.getHistorial().size();
+
+        assertThrows(IllegalStateException.class, () -> ticket.clasificar(categoria, tecnico));
+
+        assertSame(categoria, ticket.getCategoria());
+        assertEquals(historialAnterior, ticket.getHistorial().size());
+        assertEquals(EstadoTicket.EN_RESOLUCION, ticket.getEstado());
+    }
+
+    @Test
+    void clasificar_sinTecnicoAsignado_rechazaOperacion() {
+        assertThrows(SecurityException.class,
+                () -> ticket.clasificar(new Categoria("Hardware", null), tecnico));
+        assertNull(ticket.getCategoria());
+    }
+
+    @Test
+    void clasificar_porOtroTecnico_noModificaTicket() {
+        ticket.asignarTecnico(tecnico, admin);
+        int historialAnterior = ticket.getHistorial().size();
+        assertThrows(SecurityException.class,
+                () -> ticket.clasificar(new Categoria("Hardware", null), otroTecnico));
+        assertNull(ticket.getCategoria());
+        assertEquals(historialAnterior, ticket.getHistorial().size());
+    }
+
+    @Test
+    void clasificar_ticketCerrado_noModificaTicket() {
+        dejarEnResolucion();
+        Categoria original = new Categoria("Hardware", null);
+        ticket.clasificar(original, tecnico);
+        ticket.registrarResolucion("Resuelto", tecnico);
+        ticket.cerrar(tecnico);
+        int historialAnterior = ticket.getHistorial().size();
+        assertThrows(IllegalStateException.class,
+                () -> ticket.clasificar(new Categoria("Software", null), tecnico));
+        assertSame(original, ticket.getCategoria());
+        assertEquals(historialAnterior, ticket.getHistorial().size());
+    }
+
+    @Test
+    void clasificar_sinCategoria_rechazaOperacion() {
+        ticket.asignarTecnico(tecnico, admin);
+        assertThrows(IllegalArgumentException.class, () -> ticket.clasificar(null, tecnico));
+        assertNull(ticket.getCategoria());
+    }
+
     private void dejarEnResolucion() {
         ticket.asignarTecnico(tecnico, admin);
         ticket.iniciarResolucion(tecnico);

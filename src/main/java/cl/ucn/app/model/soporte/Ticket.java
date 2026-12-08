@@ -37,6 +37,10 @@ public class Ticket {
     @JoinColumn(name = "tecnico_id")
     private Usuario tecnicoAsignado;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "categoria_id")
+    private Categoria categoria;
+
     @Column(columnDefinition = "TEXT")
     private String resolucion;
 
@@ -114,6 +118,28 @@ public class Ticket {
         registrar(tecnico, "Ticket cerrado", EstadoTicket.EN_RESOLUCION, estado);
     }
 
+    public void clasificar(Categoria categoria, Usuario tecnico) {
+
+        if (!RolesSoporte.esTecnico(tecnico) || !mismoUsuario(tecnicoAsignado, tecnico)) {
+            throw new SecurityException("Solo el técnico asignado puede clasificar el ticket.");
+        }
+
+        if (estaCerrado()) {
+            throw new IllegalStateException("No se puede modificar un ticket cerrado.");
+        }
+
+        if (this.categoria != null) {
+            throw new IllegalStateException("El ticket ya tiene una categoría asignada.");
+        }
+
+        if (categoria == null) {
+            throw new IllegalArgumentException("La categoría es obligatoria.");
+        }
+
+        this.categoria = categoria;
+        registrar(tecnico, "Categoría asignada: " + categoria.getNombre(), null, null);
+    }
+
     public boolean estaCerrado() {
         return estado == EstadoTicket.CERRADO;
     }
@@ -153,4 +179,5 @@ public class Ticket {
     public String getResolucion() {return resolucion;}
     public LocalDateTime getFechaCierre() {return fechaCierre;}
     public List<HistorialTicket> getHistorial() {return Collections.unmodifiableList(historial);}
+    public Categoria getCategoria() {return categoria;}
 }

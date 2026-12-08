@@ -17,5 +17,7 @@ public class SoporteRoutes {
         config.routes.put("/api/soporte/tickets/{id}/resolucion", controller::iniciarResolucion);
         config.routes.get("/api/soporte/tickets/en-resolucion", controller::listarEnResolucion);
         config.routes.put("/api/soporte/tickets/{id}/cierre", controller::cerrarTicket);
+        config.routes.get("/api/soporte/categorias", controller::listarCategorias);
+        config.routes.put("/api/soporte/tickets/{id}/categoria", controller::clasificarTicket);
     }
 }

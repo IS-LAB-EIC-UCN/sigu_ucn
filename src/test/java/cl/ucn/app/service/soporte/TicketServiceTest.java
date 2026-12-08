@@ -1,6 +1,10 @@
 package cl.ucn.app.service.soporte;
 
 import cl.ucn.app.repository.UsuarioRepository;
+import cl.ucn.app.repository.soporte.CategoriaRepository;
+import cl.ucn.app.model.soporte.Categoria;
+import java.util.List;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import cl.ucn.app.repository.soporte.PermisosSoporteRepository;
 import cl.ucn.app.repository.soporte.TicketRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,11 +29,43 @@ class TicketServiceTest {
     @Mock
     private PermisosSoporteRepository permisosRepository;
 
+    @Mock
+    private CategoriaRepository categoriaRepository;
+
     private TicketService service;
 
     @BeforeEach
     void setUp() {
-        service = new TicketService(ticketRepository, usuarioRepository, permisosRepository);
+        service = new TicketService(ticketRepository, usuarioRepository, permisosRepository, categoriaRepository);
+    }
+
+    @Test
+    void clasificarTicket_noTecnico_noLlamaRepositorio() {
+        when(permisosRepository.esTecnico(3L)).thenReturn(false);
+        assertThrows(SecurityException.class, () -> service.clasificarTicket(1L, 2L, 3L));
+        verify(ticketRepository, never()).clasificarTicket(any(), any(), any());
+    }
+
+    @Test
+    void clasificarTicket_categoriaInvalida_noLlamaRepositorio() {
+        when(permisosRepository.esTecnico(4L)).thenReturn(true);
+        assertThrows(IllegalArgumentException.class, () -> service.clasificarTicket(1L, null, 4L));
+        verify(ticketRepository, never()).clasificarTicket(any(), any(), any());
+    }
+
+    @Test
+    void clasificarTicket_datosValidos_delegaEnRepositorio() {
+        when(permisosRepository.esTecnico(4L)).thenReturn(true);
+        service.clasificarTicket(1L, 2L, 4L);
+        verify(ticketRepository).clasificarTicket(1L, 2L, 4L);
+    }
+
+    @Test
+    void listarCategorias_tecnicoActivo_retornaCatalogo() {
+        when(permisosRepository.esTecnico(4L)).thenReturn(true);
+        List<Categoria> categorias = List.of(new Categoria("Software", null));
+        when(categoriaRepository.listar()).thenReturn(categorias);
+        assertEquals(categorias, service.listarCategorias(4L));
     }
 
     @Test

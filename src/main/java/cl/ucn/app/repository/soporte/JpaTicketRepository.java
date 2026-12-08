@@ -2,6 +2,7 @@ package cl.ucn.app.repository.soporte;
 
 import cl.ucn.app.config.JPAUtil;
 import cl.ucn.app.model.soporte.Ticket;
+import cl.ucn.app.model.soporte.Categoria;
 import jakarta.persistence.EntityManager;
 import cl.ucn.app.model.Usuario;
 import cl.ucn.app.model.soporte.EstadoTicket;
@@ -9,7 +10,6 @@ import jakarta.persistence.LockModeType;
 
 import java.util.List;
 import java.util.NoSuchElementException;
-import java.util.function.BiConsumer;
 
 public class JpaTicketRepository implements TicketRepository {
     @Override
@@ -35,7 +35,7 @@ public class JpaTicketRepository implements TicketRepository {
 
         try {
             return em.createQuery(
-                            "SELECT t FROM Ticket t " +
+                            "SELECT t FROM Ticket t LEFT JOIN FETCH t.categoria " +
                                     "WHERE t.estado = :estado " +
                                     "AND t.tecnicoAsignado IS NULL " +
                                     "ORDER BY t.fechaCreacion ASC", Ticket.class)
@@ -93,15 +93,31 @@ public class JpaTicketRepository implements TicketRepository {
 
     @Override
     public Ticket iniciarResolucion(Long ticketId, Long tecnicoId) {
-        return modificarComoTecnico(ticketId, tecnicoId, (ticket, tecnico) -> ticket.iniciarResolucion(tecnico));
+        return modificarComoTecnico(ticketId, tecnicoId, (em, ticket, tecnico) -> ticket.iniciarResolucion(tecnico));
     }
 
     @Override
     public Ticket cerrarTicket(Long ticketId, Long tecnicoId, String resolucion) {
-        return modificarComoTecnico(ticketId, tecnicoId, (ticket, tecnico) -> {
+        return modificarComoTecnico(ticketId, tecnicoId, (em, ticket, tecnico) -> {
             ticket.registrarResolucion(resolucion, tecnico);
             ticket.cerrar(tecnico);
         });
+    }
+
+    @Override
+    public Ticket clasificarTicket(Long ticketId, Long categoriaId, Long tecnicoId) {
+        return modificarComoTecnico(ticketId, tecnicoId, (em, ticket, tecnico) -> {
+            Categoria categoria = em.find(Categoria.class, categoriaId);
+            if (categoria == null) {
+                throw new NoSuchElementException("La categoría no existe.");
+            }
+            ticket.clasificar(categoria, tecnico);
+        });
+    }
+
+    @FunctionalInterface
+    private interface CambioTecnico {
+        void aplicar(EntityManager em, Ticket ticket, Usuario tecnico);
     }
 
     private List<Ticket> listarPorTecnicoYEstado(Long tecnicoId, EstadoTicket estado) {
@@ -109,7 +125,7 @@ public class JpaTicketRepository implements TicketRepository {
 
         try {
             return em.createQuery(
-                            "SELECT t FROM Ticket t " +
+                            "SELECT t FROM Ticket t LEFT JOIN FETCH t.categoria " +
                                     "WHERE t.tecnicoAsignado.id = :tecnicoId " +
                                     "AND t.estado = :estado " +
                                     "ORDER BY t.fechaCreacion ASC", Ticket.class)
@@ -121,7 +137,7 @@ public class JpaTicketRepository implements TicketRepository {
         }
     }
 
-    private Ticket modificarComoTecnico(Long ticketId, Long tecnicoId, BiConsumer<Ticket, Usuario> cambio) {
+    private Ticket modificarComoTecnico(Long ticketId, Long tecnicoId, CambioTecnico cambio) {
         EntityManager em = JPAUtil.getEntityManager();
 
         try {
@@ -138,7 +154,7 @@ public class JpaTicketRepository implements TicketRepository {
                 throw new NoSuchElementException("El técnico no existe.");
             }
 
-            cambio.accept(ticket, tecnico);
+            cambio.aplicar(em, ticket, tecnico);
             em.getTransaction().commit();
             return ticket;
         } catch (RuntimeException e) {

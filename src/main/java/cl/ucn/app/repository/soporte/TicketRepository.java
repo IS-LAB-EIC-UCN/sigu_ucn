@@ -18,4 +18,6 @@ public interface TicketRepository {
     List<Ticket> listarEnResolucion(Long tecnicoId);
 
     Ticket cerrarTicket(Long ticketId, Long tecnicoId, String resolucion);
+
+    Ticket clasificarTicket(Long ticketId, Long categoriaId, Long tecnicoId);
 }

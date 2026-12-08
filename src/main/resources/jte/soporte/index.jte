@@ -1,4 +1,3 @@
-
 @param String title
 @param String usuarioNombre
 @param String csrfToken
@@ -89,6 +88,29 @@
             @endif
 
             @if(esTecnico)
+                <div class="info-card" style="margin-top:24px;">
+                    <h2>Clasificar ticket (HU07)</h2>
+                    <p>Seleccione un ticket asignado a usted y una categoría existente.</p>
+
+                    <div class="form-group">
+                        <label for="ticketClasificacion">Ticket</label>
+                        <select id="ticketClasificacion" style="width:100%;padding:10px;">
+                            <option value="">Cargando tickets...</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="categoriaClasificacion">Categoría</label>
+                        <select id="categoriaClasificacion" style="width:100%;padding:10px;">
+                            <option value="">Cargando categorías...</option>
+                        </select>
+                    </div>
+
+                    <button id="btnClasificarTicket" type="button" class="primary-btn"
+                            style="background:#1f3b73;color:white;">Clasificar ticket</button>
+                    <p id="mensajeClasificacion" role="status" aria-live="polite"></p>
+                </div>
+
                 <div class="info-card" style="margin-top:24px;">
                     <h2>Iniciar resolución (HU03)</h2>
                     <p>

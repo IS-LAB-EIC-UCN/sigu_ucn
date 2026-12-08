@@ -37,6 +37,13 @@ class SoporteControllerTest {
     }
 
     @Test
+    void clasificarTicket_cuerpoJsonInvalido_responde400() {
+        when(ctx.pathParam("id")).thenReturn("1");
+        controller.clasificarTicket(ctx);
+        verify(ctx).status(400);
+    }
+
+    @Test
     void cerrarTicket_cuerpoJsonInvalido_responde400() {
         when(ctx.pathParam("id")).thenReturn("1");
 

@@ -1,4 +1,3 @@
-
 document.addEventListener("DOMContentLoaded", () => {
 
     const formulario = document.getElementById("formTicket");
@@ -17,6 +16,11 @@ document.addEventListener("DOMContentLoaded", () => {
     const resolucionCierre = document.getElementById("resolucionCierre");
     const btnCerrarTicket = document.getElementById("btnCerrarTicket");
     const mensajeCierre = document.getElementById("mensajeCierre");
+
+    const ticketClasificacion = document.getElementById("ticketClasificacion");
+    const categoriaClasificacion = document.getElementById("categoriaClasificacion");
+    const btnClasificar = document.getElementById("btnClasificarTicket");
+    const mensajeClasificacion = document.getElementById("mensajeClasificacion");
 
     const csrf = formulario ?.querySelector('[name="csrfToken"]')?.value;
 
@@ -104,6 +108,55 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
+
+    async function cargarDatosClasificacion() {
+        if (!ticketClasificacion || !categoriaClasificacion) return;
+
+        try {
+            const [asignados, enResolucion, categorias] = await Promise.all([
+                peticion("/api/soporte/tickets/asignados"),
+                peticion("/api/soporte/tickets/en-resolucion"),
+                peticion("/api/soporte/categorias")
+            ]);
+
+            const ticketsSinClasificar = [...asignados.datos, ...enResolucion.datos]
+                .filter(ticket => ticket.categoria === "Sin clasificar");
+
+            completarSelector(ticketClasificacion, ticketsSinClasificar, "Sin tickets para clasificar",
+                ticket => `#${ticket.id} — ${ticket.titulo}`
+            );
+
+            completarSelector(categoriaClasificacion, categorias.datos, "Sin categorías disponibles",
+                categoria => categoria.nombre
+            );
+
+        } catch (error) {
+            informar(mensajeClasificacion, error.message, true);
+        }
+    }
+
+    btnClasificar?.addEventListener("click", async () => {
+        if (!ticketClasificacion.value || !categoriaClasificacion.value) {
+            informar(mensajeClasificacion, "Seleccione un ticket y una categoría.", true);
+            return;
+        }
+        btnClasificar.disabled = true;
+        try {
+            const resultado = await peticion(
+                `/api/soporte/tickets/${ticketClasificacion.value}/categoria`, {
+                    method: "PUT",
+                    headers: {"Content-Type": "application/json", "X-CSRF-Token": csrf},
+                    body: JSON.stringify({categoriaId: Number(categoriaClasificacion.value)})
+                });
+            informar(mensajeClasificacion, resultado.mensaje);
+            await cargarDatosClasificacion();
+        } catch (error) {
+            informar(mensajeClasificacion, error.message, true);
+        } finally {
+            btnClasificar.disabled = false;
+        }
+    });
+
     formulario?.addEventListener("submit", async (evento) => {
         evento.preventDefault();
 
@@ -171,7 +224,7 @@ document.addEventListener("DOMContentLoaded", () => {
             );
 
             informar(mensajeResolucion, resultado.mensaje);
-            await Promise.all([cargarTicketsAsignados(), cargarTicketsEnResolucion()]);
+            await Promise.all([cargarTicketsAsignados(), cargarTicketsEnResolucion(), cargarDatosClasificacion()]);
         } catch (error) {
             informar(mensajeResolucion, error.message, true);
         } finally {
@@ -199,7 +252,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             informar(mensajeCierre, resultado.mensaje);
             resolucionCierre.value = "";
-            await cargarTicketsEnResolucion();
+            await Promise.all([cargarTicketsEnResolucion(), cargarDatosClasificacion()]);
         } catch (error) {
             informar(mensajeCierre, error.message, true);
         } finally {
@@ -210,4 +263,5 @@ document.addEventListener("DOMContentLoaded", () => {
     cargarDatosAsignacion();
     cargarTicketsAsignados();
     cargarTicketsEnResolucion();
+    cargarDatosClasificacion();
 });
