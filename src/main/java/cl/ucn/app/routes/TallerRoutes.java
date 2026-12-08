@@ -1,6 +1,7 @@
 package cl.ucn.app.routes;
 
 import cl.ucn.app.controller.talleres.InscripcionController;
+import cl.ucn.app.controller.talleres.ParticipanteController;
 import cl.ucn.app.controller.talleres.TallerController;
 import cl.ucn.app.service.talleres.TalleresModule;
 import io.javalin.config.JavalinConfig;
@@ -15,6 +16,7 @@ public final class TallerRoutes {
         TalleresModule modulo = new TalleresModule();
         TallerController tallerController = new TallerController(modulo.tallerService(), modulo.inscripcionService());
         InscripcionController inscripcionController = new InscripcionController(modulo.inscripcionService());
+        ParticipanteController participanteController = new ParticipanteController(modulo.participanteService());
 
         // Las rutas fijas van antes que /talleres/{id}
         config.routes.get("/talleres", tallerController::listar);
@@ -25,5 +27,9 @@ public final class TallerRoutes {
 
         config.routes.get("/mis-inscripciones", inscripcionController::misInscripciones);
         config.routes.post("/inscripciones/{id}/anular", inscripcionController::anular);
+
+        // RF1: registro de participantes (solo admin)
+        config.routes.get("/participantes", participanteController::listar);
+        config.routes.post("/participantes", participanteController::registrar);
     }
 }

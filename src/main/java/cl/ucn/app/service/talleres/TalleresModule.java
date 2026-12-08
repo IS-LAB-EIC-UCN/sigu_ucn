@@ -4,6 +4,7 @@ import cl.ucn.app.repository.UsuarioRepository;
 import cl.ucn.app.repository.talleres.InscripcionRepository;
 import cl.ucn.app.repository.talleres.JpaInscripcionRepository;
 import cl.ucn.app.repository.talleres.JpaParticipanteRepository;
+import cl.ucn.app.repository.talleres.JpaRegistroParticipanteRepository;
 import cl.ucn.app.repository.talleres.JpaTallerRepository;
 import cl.ucn.app.repository.talleres.TallerRepository;
 import cl.ucn.app.service.talleres.reglas.ReglaSinDuplicado;
@@ -21,6 +22,7 @@ public final class TalleresModule {
 
     private final TallerService tallerService;
     private final InscripcionService inscripcionService;
+    private final ParticipanteService participanteService;
 
     public TalleresModule() {
         Clock clock = Clock.systemDefaultZone();
@@ -35,6 +37,7 @@ public final class TalleresModule {
                 List.of(new ReglaTallerAbierto(), new ReglaSinDuplicado(), new ReglaSinSolapamiento()),
                 new PoliticaCupo(),
                 clock);
+        this.participanteService = new ParticipanteService(new JpaRegistroParticipanteRepository());
     }
 
     public TallerService tallerService() {
@@ -43,5 +46,9 @@ public final class TalleresModule {
 
     public InscripcionService inscripcionService() {
         return inscripcionService;
+    }
+
+    public ParticipanteService participanteService() {
+        return participanteService;
     }
 }

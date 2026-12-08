@@ -22,6 +22,7 @@ content = @`
             <div class="tl-actions">
                 <a class="tl-btn tl-btn-secondary" href="/mis-inscripciones">Mis inscripciones</a>
                 @if(esAdmin)
+                    <a class="tl-btn tl-btn-secondary" href="/participantes">Participantes</a>
                     <a class="tl-btn" href="/talleres/nuevo">+ Nuevo taller</a>
                 @endif
             </div>
