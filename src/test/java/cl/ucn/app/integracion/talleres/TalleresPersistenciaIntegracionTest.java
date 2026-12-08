@@ -75,6 +75,12 @@ class TalleresPersistenciaIntegracionTest {
             }
         } catch (RuntimeException e) {
             disponible = false;
+            // Se muestra la causa en la consola para saber por qué se omiten las pruebas
+            Throwable causa = e;
+            while (causa.getCause() != null) {
+                causa = causa.getCause();
+            }
+            System.err.println("[IT] No se pudo usar la base de datos: " + e + " | causa: " + causa);
         }
         Assumptions.assumeTrue(disponible,
                 "PostgreSQL no está disponible o faltan las migraciones G3: se omiten las pruebas de integración.");
