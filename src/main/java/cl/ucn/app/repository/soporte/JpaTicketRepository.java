@@ -3,6 +3,7 @@ package cl.ucn.app.repository.soporte;
 import cl.ucn.app.config.JPAUtil;
 import cl.ucn.app.model.soporte.Ticket;
 import cl.ucn.app.model.soporte.Categoria;
+import cl.ucn.app.model.soporte.PrioridadTicket;
 import jakarta.persistence.EntityManager;
 import cl.ucn.app.model.Usuario;
 import cl.ucn.app.model.soporte.EstadoTicket;
@@ -113,6 +114,12 @@ public class JpaTicketRepository implements TicketRepository {
             }
             ticket.clasificar(categoria, tecnico);
         });
+    }
+
+    @Override
+    public Ticket definirPrioridad(Long ticketId, PrioridadTicket prioridad, Long tecnicoId) {
+        return modificarComoTecnico(ticketId, tecnicoId,
+                (em, ticket, tecnico) -> ticket.definirPrioridad(prioridad, tecnico));
     }
 
     @FunctionalInterface

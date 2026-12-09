@@ -41,6 +41,10 @@ public class Ticket {
     @JoinColumn(name = "categoria_id")
     private Categoria categoria;
 
+    @Enumerated(EnumType.STRING)
+    @Column(length = 10)
+    private PrioridadTicket prioridad;
+
     @Column(columnDefinition = "TEXT")
     private String resolucion;
 
@@ -119,25 +123,39 @@ public class Ticket {
     }
 
     public void clasificar(Categoria categoria, Usuario tecnico) {
-
         if (!RolesSoporte.esTecnico(tecnico) || !mismoUsuario(tecnicoAsignado, tecnico)) {
             throw new SecurityException("Solo el técnico asignado puede clasificar el ticket.");
         }
-
         if (estaCerrado()) {
             throw new IllegalStateException("No se puede modificar un ticket cerrado.");
         }
-
         if (this.categoria != null) {
             throw new IllegalStateException("El ticket ya tiene una categoría asignada.");
         }
-
         if (categoria == null) {
             throw new IllegalArgumentException("La categoría es obligatoria.");
         }
-
         this.categoria = categoria;
         registrar(tecnico, "Categoría asignada: " + categoria.getNombre(), null, null);
+    }
+
+    public void definirPrioridad(PrioridadTicket prioridad, Usuario tecnico) {
+        if (!RolesSoporte.esTecnico(tecnico) || !mismoUsuario(tecnicoAsignado, tecnico)) {
+            throw new SecurityException("Solo el técnico asignado puede definir la prioridad.");
+        }
+        if (estaCerrado()) {
+            throw new IllegalStateException("No se puede modificar un ticket cerrado.");
+        }
+        if (prioridad == null) {
+            throw new IllegalArgumentException("La prioridad es obligatoria.");
+        }
+        if (this.prioridad == prioridad) {
+            return;
+        }
+
+        String anterior = this.prioridad == null ? "Sin definir" : this.prioridad.name();
+        this.prioridad = prioridad;
+        registrar(tecnico, "Prioridad: " + anterior + " -> " + prioridad.name(), null, null);
     }
 
     public boolean estaCerrado() {
@@ -176,8 +194,9 @@ public class Ticket {
     public LocalDateTime getFechaCreacion() {return fechaCreacion;}
     public Usuario getUsuario() {return usuario;}
     public Usuario getTecnicoAsignado() {return tecnicoAsignado;}
+    public Categoria getCategoria() {return categoria;}
+    public PrioridadTicket getPrioridad() {return prioridad;}
     public String getResolucion() {return resolucion;}
     public LocalDateTime getFechaCierre() {return fechaCierre;}
     public List<HistorialTicket> getHistorial() {return Collections.unmodifiableList(historial);}
-    public Categoria getCategoria() {return categoria;}
 }

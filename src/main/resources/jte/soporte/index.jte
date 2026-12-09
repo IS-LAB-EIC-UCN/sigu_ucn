@@ -90,7 +90,7 @@
             @if(esTecnico)
                 <div class="info-card" style="margin-top:24px;">
                     <h2>Clasificar ticket (HU07)</h2>
-                    <p>Seleccione un ticket asignado a usted y una categoría existente.</p>
+                    <p>Seleccione un ticket sin clasificar asignado a usted. La categoría solo puede definirse una vez.</p>
 
                     <div class="form-group">
                         <label for="ticketClasificacion">Ticket</label>
@@ -109,6 +109,35 @@
                     <button id="btnClasificarTicket" type="button" class="primary-btn"
                             style="background:#1f3b73;color:white;">Clasificar ticket</button>
                     <p id="mensajeClasificacion" role="status" aria-live="polite"></p>
+                </div>
+
+                <div class="info-card" style="margin-top:24px;">
+                    <h2>Definir o modificar prioridad (HU08)</h2>
+                    <p>Seleccione un ticket asignado a usted para definir o modificar su prioridad.</p>
+
+                    <div class="form-group">
+                        <label for="ticketPrioridad">Ticket</label>
+                        <select id="ticketPrioridad" style="width:100%;padding:10px;">
+                            <option value="">Cargando tickets...</option>
+                        </select>
+                    </div>
+
+                    <p id="prioridadActual" aria-live="polite"></p>
+
+                    <div class="form-group">
+                        <label for="prioridadTicket">Prioridad</label>
+                        <select id="prioridadTicket" style="width:100%;padding:10px;">
+                            <option value="">Seleccione una prioridad</option>
+                            <option value="BAJA">Baja</option>
+                            <option value="MEDIA">Media</option>
+                            <option value="ALTA">Alta</option>
+                            <option value="URGENTE">Urgente</option>
+                        </select>
+                    </div>
+
+                    <button id="btnDefinirPrioridad" type="button" class="primary-btn"
+                            style="background:#1f3b73;color:white;">Guardar prioridad</button>
+                    <p id="mensajePrioridad" role="status" aria-live="polite"></p>
                 </div>
 
                 <div class="info-card" style="margin-top:24px;">

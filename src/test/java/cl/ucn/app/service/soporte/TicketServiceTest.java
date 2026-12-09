@@ -3,6 +3,7 @@ package cl.ucn.app.service.soporte;
 import cl.ucn.app.repository.UsuarioRepository;
 import cl.ucn.app.repository.soporte.CategoriaRepository;
 import cl.ucn.app.model.soporte.Categoria;
+import cl.ucn.app.model.soporte.PrioridadTicket;
 import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import cl.ucn.app.repository.soporte.PermisosSoporteRepository;
@@ -66,6 +67,36 @@ class TicketServiceTest {
         List<Categoria> categorias = List.of(new Categoria("Software", null));
         when(categoriaRepository.listar()).thenReturn(categorias);
         assertEquals(categorias, service.listarCategorias(4L));
+    }
+
+    @Test
+    void definirPrioridad_noTecnico_noLlamaRepositorio() {
+        when(permisosRepository.esTecnico(3L)).thenReturn(false);
+        assertThrows(SecurityException.class,
+                () -> service.definirPrioridad(1L, PrioridadTicket.ALTA, 3L));
+        verify(ticketRepository, never()).definirPrioridad(any(), any(), any());
+    }
+
+    @Test
+    void definirPrioridad_idInvalido_noLlamaRepositorio() {
+        when(permisosRepository.esTecnico(4L)).thenReturn(true);
+        assertThrows(IllegalArgumentException.class,
+                () -> service.definirPrioridad(0L, PrioridadTicket.ALTA, 4L));
+        verify(ticketRepository, never()).definirPrioridad(any(), any(), any());
+    }
+
+    @Test
+    void definirPrioridad_nula_noLlamaRepositorio() {
+        when(permisosRepository.esTecnico(4L)).thenReturn(true);
+        assertThrows(IllegalArgumentException.class, () -> service.definirPrioridad(1L, null, 4L));
+        verify(ticketRepository, never()).definirPrioridad(any(), any(), any());
+    }
+
+    @Test
+    void definirPrioridad_datosValidos_delegaEnRepositorio() {
+        when(permisosRepository.esTecnico(4L)).thenReturn(true);
+        service.definirPrioridad(1L, PrioridadTicket.ALTA, 4L);
+        verify(ticketRepository).definirPrioridad(1L, PrioridadTicket.ALTA, 4L);
     }
 
     @Test

@@ -19,5 +19,6 @@ public class SoporteRoutes {
         config.routes.put("/api/soporte/tickets/{id}/cierre", controller::cerrarTicket);
         config.routes.get("/api/soporte/categorias", controller::listarCategorias);
         config.routes.put("/api/soporte/tickets/{id}/categoria", controller::clasificarTicket);
+        config.routes.put("/api/soporte/tickets/{id}/prioridad", controller::definirPrioridad);
     }
 }

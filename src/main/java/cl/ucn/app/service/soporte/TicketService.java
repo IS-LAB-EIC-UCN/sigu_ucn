@@ -3,6 +3,7 @@ package cl.ucn.app.service.soporte;
 import cl.ucn.app.model.Usuario;
 import cl.ucn.app.model.soporte.Ticket;
 import cl.ucn.app.model.soporte.Categoria;
+import cl.ucn.app.model.soporte.PrioridadTicket;
 import cl.ucn.app.model.soporte.TecnicoDisponible;
 import cl.ucn.app.repository.UsuarioRepository;
 import cl.ucn.app.repository.soporte.CategoriaRepository;
@@ -135,6 +136,15 @@ public class TicketService {
         validarId(ticketId, "Ticket");
         validarId(categoriaId, "Categoría");
         return ticketRepository.clasificarTicket(ticketId, categoriaId, tecnicoId);
+    }
+
+    public Ticket definirPrioridad(Long ticketId, PrioridadTicket prioridad, Long tecnicoId) {
+        exigirTecnico(tecnicoId);
+        validarId(ticketId, "Ticket");
+        if (prioridad == null) {
+            throw new IllegalArgumentException("La prioridad es obligatoria.");
+        }
+        return ticketRepository.definirPrioridad(ticketId, prioridad, tecnicoId);
     }
 
     private void exigirAdministrador(Long usuarioId) {

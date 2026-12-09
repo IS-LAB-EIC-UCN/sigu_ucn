@@ -1,6 +1,7 @@
 package cl.ucn.app.repository.soporte;
 
 import cl.ucn.app.model.soporte.Ticket;
+import cl.ucn.app.model.soporte.PrioridadTicket;
 
 import java.util.List;
 
@@ -20,4 +21,6 @@ public interface TicketRepository {
     Ticket cerrarTicket(Long ticketId, Long tecnicoId, String resolucion);
 
     Ticket clasificarTicket(Long ticketId, Long categoriaId, Long tecnicoId);
+
+    Ticket definirPrioridad(Long ticketId, PrioridadTicket prioridad, Long tecnicoId);
 }

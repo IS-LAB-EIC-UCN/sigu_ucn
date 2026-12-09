@@ -199,6 +199,104 @@ class TicketTest {
         assertNull(ticket.getCategoria());
     }
 
+    @Test
+    void nuevoTicket_noTienePrioridad() {
+        assertNull(ticket.getPrioridad());
+    }
+
+    @Test
+    void definirPrioridad_porTecnicoAsignado_registraHistorialSinCambiarEstado() {
+        ticket.asignarTecnico(tecnico, admin);
+        int historialAnterior = ticket.getHistorial().size();
+        ticket.definirPrioridad(PrioridadTicket.ALTA, tecnico);
+
+        assertEquals(PrioridadTicket.ALTA, ticket.getPrioridad());
+        assertEquals(EstadoTicket.ASIGNADO, ticket.getEstado());
+        assertNull(ticket.getCategoria());
+        assertEquals(historialAnterior + 1, ticket.getHistorial().size());
+        HistorialTicket entrada = ultima(ticket.getHistorial());
+        assertSame(tecnico, entrada.getAutor());
+        assertNotNull(entrada.getFechaCambio());
+        assertEquals("Prioridad: Sin definir -> ALTA", entrada.getAccionRealizada());
+        assertNull(entrada.getEstadoAnterior());
+        assertNull(entrada.getEstadoNuevo());
+    }
+
+    @Test
+    void definirPrioridad_enResolucion_permiteModificarSinCambiarCategoria() {
+        dejarEnResolucion();
+        Categoria categoria = new Categoria("Hardware", null);
+        ticket.clasificar(categoria, tecnico);
+        ticket.definirPrioridad(PrioridadTicket.BAJA, tecnico);
+        int historialAnterior = ticket.getHistorial().size();
+        ticket.definirPrioridad(PrioridadTicket.URGENTE, tecnico);
+
+        assertEquals(PrioridadTicket.URGENTE, ticket.getPrioridad());
+        assertEquals(EstadoTicket.EN_RESOLUCION, ticket.getEstado());
+        assertSame(categoria, ticket.getCategoria());
+        assertEquals(historialAnterior + 1, ticket.getHistorial().size());
+        assertEquals("Prioridad: BAJA -> URGENTE", ultima(ticket.getHistorial()).getAccionRealizada());
+    }
+
+    @Test
+    void definirPrioridad_mismoValor_noDuplicaHistorial() {
+        ticket.asignarTecnico(tecnico, admin);
+        ticket.definirPrioridad(PrioridadTicket.MEDIA, tecnico);
+        int historialAnterior = ticket.getHistorial().size();
+
+        ticket.definirPrioridad(PrioridadTicket.MEDIA, tecnico);
+
+        assertEquals(PrioridadTicket.MEDIA, ticket.getPrioridad());
+        assertEquals(historialAnterior, ticket.getHistorial().size());
+    }
+
+    @Test
+    void definirPrioridad_sinTecnicoAsignado_rechazaOperacion() {
+        assertThrows(SecurityException.class,
+                () -> ticket.definirPrioridad(PrioridadTicket.ALTA, tecnico));
+        assertNull(ticket.getPrioridad());
+        assertEquals(1, ticket.getHistorial().size());
+    }
+
+    @Test
+    void definirPrioridad_porOtroTecnicoOAdminOsolicitante_rechazaOperacion() {
+        ticket.asignarTecnico(tecnico, admin);
+        ticket.definirPrioridad(PrioridadTicket.MEDIA, tecnico);
+        int historialAnterior = ticket.getHistorial().size();
+        for (Usuario actor : List.of(otroTecnico, admin, solicitante)) {
+            assertThrows(SecurityException.class,
+                    () -> ticket.definirPrioridad(PrioridadTicket.URGENTE, actor));
+        }
+        assertEquals(PrioridadTicket.MEDIA, ticket.getPrioridad());
+        assertEquals(historialAnterior, ticket.getHistorial().size());
+    }
+
+    @Test
+    void definirPrioridad_ticketCerrado_rechazaInclusoMismoValor() {
+        dejarEnResolucion();
+        ticket.definirPrioridad(PrioridadTicket.ALTA, tecnico);
+        ticket.registrarResolucion("Resuelto", tecnico);
+        ticket.cerrar(tecnico);
+        int historialAnterior = ticket.getHistorial().size();
+
+        assertThrows(IllegalStateException.class,
+                () -> ticket.definirPrioridad(PrioridadTicket.URGENTE, tecnico));
+        assertThrows(IllegalStateException.class,
+                () -> ticket.definirPrioridad(PrioridadTicket.ALTA, tecnico));
+        assertEquals(PrioridadTicket.ALTA, ticket.getPrioridad());
+        assertEquals(EstadoTicket.CERRADO, ticket.getEstado());
+        assertEquals(historialAnterior, ticket.getHistorial().size());
+    }
+
+    @Test
+    void definirPrioridad_valorNulo_rechazaOperacion() {
+        ticket.asignarTecnico(tecnico, admin);
+        int historialAnterior = ticket.getHistorial().size();
+        assertThrows(IllegalArgumentException.class, () -> ticket.definirPrioridad(null, tecnico));
+        assertNull(ticket.getPrioridad());
+        assertEquals(historialAnterior, ticket.getHistorial().size());
+    }
+
     private void dejarEnResolucion() {
         ticket.asignarTecnico(tecnico, admin);
         ticket.iniciarResolucion(tecnico);

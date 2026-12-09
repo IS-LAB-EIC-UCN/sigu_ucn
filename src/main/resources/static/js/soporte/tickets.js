@@ -22,6 +22,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const btnClasificar = document.getElementById("btnClasificarTicket");
     const mensajeClasificacion = document.getElementById("mensajeClasificacion");
 
+    const ticketPrioridad = document.getElementById("ticketPrioridad");
+    const prioridadTicket = document.getElementById("prioridadTicket");
+    const prioridadActual = document.getElementById("prioridadActual");
+    const btnDefinirPrioridad = document.getElementById("btnDefinirPrioridad");
+    const mensajePrioridad = document.getElementById("mensajePrioridad");
+    let ticketsParaPrioridad = [];
+
     const csrf = formulario ?.querySelector('[name="csrfToken"]')?.value;
 
     async function peticion(url, opciones = {}) {
@@ -108,32 +115,80 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-
     async function cargarDatosClasificacion() {
         if (!ticketClasificacion || !categoriaClasificacion) return;
-
         try {
             const [asignados, enResolucion, categorias] = await Promise.all([
                 peticion("/api/soporte/tickets/asignados"),
                 peticion("/api/soporte/tickets/en-resolucion"),
                 peticion("/api/soporte/categorias")
             ]);
-
             const ticketsSinClasificar = [...asignados.datos, ...enResolucion.datos]
                 .filter(ticket => ticket.categoria === "Sin clasificar");
 
-            completarSelector(ticketClasificacion, ticketsSinClasificar, "Sin tickets para clasificar",
+            completarSelector(
+                ticketClasificacion,
+                ticketsSinClasificar,
+                "Sin tickets para clasificar",
                 ticket => `#${ticket.id} — ${ticket.titulo}`
             );
-
-            completarSelector(categoriaClasificacion, categorias.datos, "Sin categorías disponibles",
-                categoria => categoria.nombre
-            );
-
+            completarSelector(categoriaClasificacion, categorias.datos,
+                "Sin categorías disponibles", categoria => categoria.nombre);
         } catch (error) {
             informar(mensajeClasificacion, error.message, true);
         }
     }
+
+    function mostrarPrioridadActual() {
+        if (!ticketPrioridad || !prioridadTicket || !prioridadActual) return;
+        const seleccionado = ticketsParaPrioridad.find(t => String(t.id) === ticketPrioridad.value);
+        const actual = seleccionado?.prioridad;
+        prioridadActual.textContent = seleccionado ? `Prioridad actual: ${actual}` : "";
+        prioridadTicket.value = actual === "Sin definir" || !actual ? "" : actual;
+    }
+
+    async function cargarDatosPrioridad(idSeleccionado = ticketPrioridad?.value) {
+        if (!ticketPrioridad || !prioridadTicket) return;
+        try {
+            const [asignados, enResolucion] = await Promise.all([
+                peticion("/api/soporte/tickets/asignados"),
+                peticion("/api/soporte/tickets/en-resolucion")
+            ]);
+            ticketsParaPrioridad = [...asignados.datos, ...enResolucion.datos];
+            completarSelector(ticketPrioridad, ticketsParaPrioridad,
+                "Sin tickets disponibles", t => `#${t.id} — ${t.titulo} (${t.prioridad})`);
+            if (ticketsParaPrioridad.some(t => String(t.id) === idSeleccionado)) {
+                ticketPrioridad.value = idSeleccionado;
+            }
+            mostrarPrioridadActual();
+        } catch (error) {
+            informar(mensajePrioridad, error.message, true);
+        }
+    }
+
+    ticketPrioridad?.addEventListener("change", mostrarPrioridadActual);
+
+    btnDefinirPrioridad?.addEventListener("click", async () => {
+        if (!ticketPrioridad.value || !prioridadTicket.value) {
+            informar(mensajePrioridad, "Seleccione un ticket y una prioridad.", true);
+            return;
+        }
+        const id = ticketPrioridad.value;
+        btnDefinirPrioridad.disabled = true;
+        try {
+            const resultado = await peticion(`/api/soporte/tickets/${id}/prioridad`, {
+                method: "PUT",
+                headers: {"Content-Type": "application/json", "X-CSRF-Token": csrf},
+                body: JSON.stringify({prioridad: prioridadTicket.value})
+            });
+            informar(mensajePrioridad, resultado.mensaje);
+            await cargarDatosPrioridad(id);
+        } catch (error) {
+            informar(mensajePrioridad, error.message, true);
+        } finally {
+            btnDefinirPrioridad.disabled = false;
+        }
+    });
 
     btnClasificar?.addEventListener("click", async () => {
         if (!ticketClasificacion.value || !categoriaClasificacion.value) {
@@ -224,7 +279,7 @@ document.addEventListener("DOMContentLoaded", () => {
             );
 
             informar(mensajeResolucion, resultado.mensaje);
-            await Promise.all([cargarTicketsAsignados(), cargarTicketsEnResolucion(), cargarDatosClasificacion()]);
+            await Promise.all([cargarTicketsAsignados(), cargarTicketsEnResolucion(), cargarDatosClasificacion(), cargarDatosPrioridad()]);
         } catch (error) {
             informar(mensajeResolucion, error.message, true);
         } finally {
@@ -252,7 +307,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             informar(mensajeCierre, resultado.mensaje);
             resolucionCierre.value = "";
-            await Promise.all([cargarTicketsEnResolucion(), cargarDatosClasificacion()]);
+            await Promise.all([cargarTicketsEnResolucion(), cargarDatosClasificacion(), cargarDatosPrioridad()]);
         } catch (error) {
             informar(mensajeCierre, error.message, true);
         } finally {
@@ -264,4 +319,5 @@ document.addEventListener("DOMContentLoaded", () => {
     cargarTicketsAsignados();
     cargarTicketsEnResolucion();
     cargarDatosClasificacion();
+    cargarDatosPrioridad();
 });

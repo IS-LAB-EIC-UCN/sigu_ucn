@@ -2,6 +2,7 @@ package cl.ucn.app.controller.soporte;
 
 import cl.ucn.app.model.soporte.TecnicoDisponible;
 import cl.ucn.app.model.soporte.Ticket;
+import cl.ucn.app.model.soporte.PrioridadTicket;
 import cl.ucn.app.service.soporte.TicketService;
 import io.javalin.http.Context;
 import org.slf4j.Logger;
@@ -14,7 +15,15 @@ import java.util.UUID;
 
 public class SoporteController {
     private static final Logger LOG = LoggerFactory.getLogger(SoporteController.class);
-    private final TicketService ticketService = new TicketService();
+    private final TicketService ticketService;
+
+    public SoporteController() {
+        this(new TicketService());
+    }
+
+    SoporteController(TicketService ticketService) {
+        this.ticketService = Objects.requireNonNull(ticketService);
+    }
 
     public void mostrarInicio(Context ctx) {Long usuarioId = ctx.sessionAttribute("usuarioId"); String nombre = ctx.sessionAttribute("usuarioNombre");
         if (usuarioId == null || nombre == null) {
@@ -157,6 +166,35 @@ public class SoporteController {
         });
     }
 
+    public void definirPrioridad(Context ctx) {
+        if (!validarSesion(ctx) || !validarCsrf(ctx, ctx.header("X-CSRF-Token"))) {
+            return;
+        }
+
+        ejecutar(ctx, () -> {
+            Long id = leerId(ctx);
+            PrioridadRequest solicitud = leerCuerpo(ctx, PrioridadRequest.class);
+            Long usuarioId = ctx.sessionAttribute("usuarioId");
+            Ticket ticket = ticketService.definirPrioridad(id, leerPrioridad(solicitud.prioridad()), usuarioId);
+            responderOk(ctx, "Prioridad guardada correctamente.", Map.of(
+                    "id", ticket.getId(), "estado", ticket.getEstado().name(),
+                    "prioridad", ticket.getPrioridad().name()));
+        });
+    }
+
+    private PrioridadTicket leerPrioridad(String valor) {
+        if (valor == null || valor.isBlank()) {
+            throw new IllegalArgumentException("La prioridad es obligatoria.");
+        }
+        try {
+            return PrioridadTicket.valueOf(valor);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("La prioridad debe ser BAJA, MEDIA, ALTA o URGENTE.");
+        }
+    }
+
+    record PrioridadRequest(String prioridad) {}
+
     private record ClasificacionRequest(Long categoriaId) {}
 
     private record AsignacionRequest(Long tecnicoId) {}
@@ -169,8 +207,8 @@ public class SoporteController {
                         "id", ticket.getId(),
                         "titulo", ticket.getTitulo(),
                         "estado", ticket.getEstado().name(),
-                        "categoria", ticket.getCategoria() == null
-                                ? "Sin clasificar" : ticket.getCategoria().getNombre()
+                        "categoria", ticket.getCategoria() == null ? "Sin clasificar" : ticket.getCategoria().getNombre(),
+                        "prioridad", ticket.getPrioridad() == null ? "Sin definir" : ticket.getPrioridad().name()
                 )).toList();
     }
 
