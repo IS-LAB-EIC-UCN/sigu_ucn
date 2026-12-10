@@ -3,6 +3,8 @@ package cl.ucn.app.service;
 import cl.ucn.app.model.Categoria;
 import cl.ucn.app.model.Producto;
 import cl.ucn.app.repository.CategoriaRepository;
+import cl.ucn.app.repository.ICategoriaRepository;
+import cl.ucn.app.repository.IProductoRepository;
 import cl.ucn.app.repository.ProductoRepository;
 
 import java.math.BigDecimal;
@@ -12,14 +14,14 @@ import java.util.Objects;
 // catalogo y stock de cafetería (RF01, RF10, RN05, CU01, CU05 y CU06)
 public class ProductoService {
 
-    private final ProductoRepository productoRepository;
-    private final CategoriaRepository categoriaRepository;
+    private final IProductoRepository productoRepository;
+    private final ICategoriaRepository categoriaRepository;
 
     public ProductoService() {
         this(new ProductoRepository(), new CategoriaRepository());
     }
 
-    public ProductoService(ProductoRepository productoRepository, CategoriaRepository categoriaRepository) {
+    public ProductoService(IProductoRepository productoRepository, ICategoriaRepository categoriaRepository) {
         this.productoRepository = Objects.requireNonNull(productoRepository);
         this.categoriaRepository = Objects.requireNonNull(categoriaRepository);
     }

@@ -2,8 +2,8 @@ package cl.ucn.app.service;
 
 import cl.ucn.app.model.Categoria;
 import cl.ucn.app.model.Producto;
-import cl.ucn.app.repository.CategoriaRepository;
-import cl.ucn.app.repository.ProductoRepository;
+import cl.ucn.app.repository.ICategoriaRepository;
+import cl.ucn.app.repository.IProductoRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -26,9 +26,9 @@ import static org.mockito.Mockito.*;
 class ProductoServiceTest {
 
     @Mock
-    private ProductoRepository productos;
+    private IProductoRepository productos;
     @Mock
-    private CategoriaRepository categorias;
+    private ICategoriaRepository categorias;
     private ProductoService service;
 
     @BeforeEach

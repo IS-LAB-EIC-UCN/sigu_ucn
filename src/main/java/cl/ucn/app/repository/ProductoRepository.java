@@ -7,8 +7,9 @@ import jakarta.persistence.TypedQuery;
 
 import java.util.List;
 
-public class ProductoRepository {
+public class ProductoRepository implements IProductoRepository {
 
+    @Override
     public void save(Producto producto) {
         EntityManager em = JPAUtil.getEntityManager();
         try {

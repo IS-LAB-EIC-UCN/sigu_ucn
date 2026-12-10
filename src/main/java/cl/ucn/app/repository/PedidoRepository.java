@@ -9,8 +9,9 @@ import jakarta.persistence.TypedQuery;
 import java.time.LocalDateTime;
 import java.util.List;
 
-public class PedidoRepository {
+public class PedidoRepository implements IPedidoRepository {
 
+    @Override
     public void save(Pedido pedido) {
         EntityManager em = JPAUtil.getEntityManager();
         try {

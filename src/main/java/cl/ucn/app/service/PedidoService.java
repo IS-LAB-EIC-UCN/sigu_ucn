@@ -5,6 +5,7 @@ import cl.ucn.app.model.DetallePedido;
 import cl.ucn.app.model.Pedido;
 import cl.ucn.app.model.Producto;
 import cl.ucn.app.model.Usuario;
+import cl.ucn.app.repository.IPedidoRepository;
 import cl.ucn.app.repository.PedidoRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
@@ -23,13 +24,13 @@ public class PedidoService {
     static final List<String> FLUJO_ESTADOS = List.of("PENDIENTE", "EN_PREPARACION", "LISTO", "ENTREGADO");
     static final String ANULADO = "ANULADO";
 
-    private final PedidoRepository pedidoRepository;
+    private final IPedidoRepository pedidoRepository;
 
     public PedidoService() {
         this(new PedidoRepository());
     }
 
-    public PedidoService(PedidoRepository pedidoRepository) {
+    public PedidoService(IPedidoRepository pedidoRepository) {
         this.pedidoRepository = Objects.requireNonNull(pedidoRepository);
     }
 

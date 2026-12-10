@@ -2,6 +2,7 @@ package cl.ucn.app.service;
 
 import cl.ucn.app.model.Categoria;
 import cl.ucn.app.repository.CategoriaRepository;
+import cl.ucn.app.repository.ICategoriaRepository;
 
 import java.util.List;
 import java.util.Objects;
@@ -9,13 +10,13 @@ import java.util.Objects;
 // reglas del catalogo de categorías de cafetería (RF02, CU09).
 public class CategoriaService {
 
-    private final CategoriaRepository categoriaRepository;
+    private final ICategoriaRepository categoriaRepository;
 
     public CategoriaService() {
         this(new CategoriaRepository());
     }
 
-    public CategoriaService(CategoriaRepository categoriaRepository) {
+    public CategoriaService(ICategoriaRepository categoriaRepository) {
         this.categoriaRepository = Objects.requireNonNull(categoriaRepository);
     }
 

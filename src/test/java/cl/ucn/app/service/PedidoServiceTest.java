@@ -2,7 +2,7 @@ package cl.ucn.app.service;
 
 import cl.ucn.app.model.Pedido;
 import cl.ucn.app.model.Usuario;
-import cl.ucn.app.repository.PedidoRepository;
+import cl.ucn.app.repository.IPedidoRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -25,7 +25,7 @@ import static org.mockito.Mockito.*;
 class PedidoServiceTest {
 
     @Mock
-    private PedidoRepository pedidos;
+    private IPedidoRepository pedidos;
     @Mock
     private Usuario cajero;
     private PedidoService service;
