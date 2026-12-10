@@ -160,4 +160,22 @@ class PedidoPostgresTest {
         assertThrows(IllegalArgumentException.class, () -> pedidos.anularPedido(pedido.getId()));
         assertEquals(4, stock(cafe));
     }
+
+    @Test
+    void baristaPreparaHastaListoYCajeroEntrega() {
+        Pedido pedido = pedidos.crearPedido(cajero, Map.of(cafe.getId(), 1));
+        ReglaTransicionEstado reglaCajero = new TransicionCajero();
+        ReglaTransicionEstado reglaBarista = new TransicionBarista();
+
+        // El cajero no puede pasar un pedido pendiente a en preparación
+        assertThrows(IllegalArgumentException.class, () -> pedidos.avanzarEstado(pedido.getId(), reglaCajero));
+
+        // El barista prepara hasta LISTO, pero no puede entregar
+        assertEquals("EN_PREPARACION", pedidos.avanzarEstado(pedido.getId(), reglaBarista).getEstado());
+        assertEquals("LISTO", pedidos.avanzarEstado(pedido.getId(), reglaBarista).getEstado());
+        assertThrows(IllegalArgumentException.class, () -> pedidos.avanzarEstado(pedido.getId(), reglaBarista));
+
+        // El cajero entrega cuando ya está LISTO
+        assertEquals("ENTREGADO", pedidos.avanzarEstado(pedido.getId(), reglaCajero).getEstado());
+    }
 }

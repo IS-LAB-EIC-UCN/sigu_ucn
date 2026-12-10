@@ -1,6 +1,8 @@
 @import cl.ucn.app.model.Categoria
+@import cl.ucn.app.model.DetallePedido
 @import cl.ucn.app.model.Pedido
 @import cl.ucn.app.model.Producto
+@import cl.ucn.app.service.ReglaTransicionEstado
 @import java.math.BigDecimal
 @import java.time.format.DateTimeFormatter
 @import java.util.List
@@ -15,6 +17,7 @@
 @param boolean puedePedidos = false
 @param boolean puedeEstado = false
 @param boolean puedeVentas = false
+@param ReglaTransicionEstado reglaEstado
 @param List<Categoria> categorias
 @param List<Producto> productos
 @param List<Pedido> pedidos
@@ -147,6 +150,7 @@ content = @`
                                 <th>N°</th>
                                 <th>Fecha</th>
                                 <th>Usuario</th>
+                                <th>Productos</th>
                                 <th>Estado</th>
                                 <th>Total (CLP)</th>
                                 <th>Acciones</th>
@@ -159,6 +163,17 @@ content = @`
                                     <td>${pe.getFecha().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))}</td>
                                     <td>@if(pe.getUsuario() != null)${pe.getUsuario().getNombre()}@else - @endif</td>
                                     <td>
+                                        @if(pe.getDetalles() != null && !pe.getDetalles().isEmpty())
+                                            <ul class="caf-detalles-list">
+                                                @for(DetallePedido d : pe.getDetalles())
+                                                    <li>${d.getCantidad()}x ${d.getProducto().getNombre()} ($${d.getPrecioRegistrado().toPlainString()})</li>
+                                                @endfor
+                                            </ul>
+                                        @else
+                                            <span class="caf-muted">Sin detalle</span>
+                                        @endif
+                                    </td>
+                                    <td>
                                         <span class="badge-estado estado-${pe.getEstado().toLowerCase()}">
                                             ${pe.getEstado().replace("_", " ")}
                                         </span>
@@ -166,7 +181,7 @@ content = @`
                                     <td><strong>$${pe.getTotal().toPlainString()}</strong></td>
                                     <td>
                                         <div class="caf-actions-group">
-                                            @if(puedeEstado && !pe.getEstado().equals("ENTREGADO") && !pe.getEstado().equals("ANULADO"))
+                                            @if(reglaEstado != null && reglaEstado.puedeAvanzar(pe.getEstado()))
                                                 <form method="post" action="/cafeteria/pedidos/${pe.getId()}/avanzar" class="caf-inline">
                                                     <button type="submit" class="caf-btn caf-btn-sm caf-btn-info">
                                                         @if(pe.getEstado().equals("PENDIENTE"))

@@ -56,7 +56,8 @@ public class PedidoService {
         if (desde.isAfter(hasta)) {
             throw new IllegalArgumentException("La fecha de inicio no puede ser posterior a la de término.");
         }
-        return pedidoRepository.findByFechaBetween(desde.atStartOfDay(), hasta.plusDays(1).atStartOfDay().minusNanos(1000))
+        return pedidoRepository
+                .findByFechaBetween(desde.atStartOfDay(), hasta.plusDays(1).atStartOfDay().minusNanos(1000))
                 .stream().filter(p -> !ANULADO.equals(p.getEstado())).toList();
     }
 
@@ -68,7 +69,8 @@ public class PedidoService {
 
         return enTransaccion(em -> {
             Pedido pedido = new Pedido(em.getReference(Usuario.class, usuario.getId()));
-            // orden por id: dos pedidos simultáneos bloquean los productos en el mismo orden y no se traban
+            // orden por id: dos pedidos simultáneos bloquean los productos en el mismo
+            // orden y no se traban
             for (Map.Entry<Long, Integer> item : new TreeMap<>(productos).entrySet()) {
                 Producto producto = descontarStock(em, item.getKey(), item.getValue());
                 pedido.getDetalles().add(new DetallePedido(pedido, producto, item.getValue(), producto.getPrecio()));
@@ -102,7 +104,8 @@ public class PedidoService {
                     // se mantiene el precio registrado al crear el pedido (decisión del grupo)
                     existente.setCantidad(existente.getCantidad() + item.getValue());
                 } else {
-                    pedido.getDetalles().add(new DetallePedido(pedido, producto, item.getValue(), producto.getPrecio()));
+                    pedido.getDetalles()
+                            .add(new DetallePedido(pedido, producto, item.getValue(), producto.getPrecio()));
                 }
             }
             pedido.recalcularTotal();
@@ -111,20 +114,27 @@ public class PedidoService {
     }
 
     public Pedido avanzarEstado(Long pedidoId) {
+        return avanzarEstado(pedidoId, new TransicionAdmin());
+    }
+
+    public Pedido avanzarEstado(Long pedidoId, ReglaTransicionEstado regla) {
         if (pedidoId == null || pedidoId <= 0) {
             throw new IllegalArgumentException("Debe seleccionar un pedido válido.");
+        }
+        if (regla == null) {
+            throw new IllegalArgumentException("No tiene permisos para cambiar el estado del pedido.");
         }
         return enTransaccion(em -> {
             Pedido pedido = em.find(Pedido.class, pedidoId, LockModeType.PESSIMISTIC_WRITE);
             if (pedido == null) {
                 throw new IllegalArgumentException("El pedido seleccionado no existe.");
             }
-            int actual = FLUJO_ESTADOS.indexOf(pedido.getEstado());
-            // indexOf da -1 para ANULADO (o estados fuera del flujo) y el último índice para ENTREGADO
-            if (actual < 0 || actual == FLUJO_ESTADOS.size() - 1) {
-                throw new IllegalArgumentException("El pedido ya está " + pedido.getEstado() + ", no puede avanzar.");
+            String siguiente = regla.siguienteEstadoPermitido(pedido.getEstado());
+            if (siguiente == null) {
+                throw new IllegalArgumentException(
+                        "No puede avanzar el pedido desde el estado " + pedido.getEstado() + ".");
             }
-            pedido.setEstado(FLUJO_ESTADOS.get(actual + 1));
+            pedido.setEstado(siguiente);
             return pedido;
         });
     }
@@ -172,7 +182,8 @@ public class PedidoService {
         if (producto == null) {
             throw new IllegalArgumentException("El producto seleccionado no existe.");
         }
-        // refresh y no find con bloqueo: si el producto ya estaba cargado (agregarProductos), find no relee el stock
+        // refresh y no find con bloqueo: si el producto ya estaba cargado
+        // (agregarProductos), find no relee el stock
         em.refresh(producto, LockModeType.PESSIMISTIC_WRITE);
         if (producto.getStock() < cantidad) {
             throw new IllegalArgumentException("Stock insuficiente para " + producto.getNombre()

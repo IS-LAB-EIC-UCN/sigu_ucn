@@ -6,6 +6,10 @@ import cl.ucn.app.repository.UsuarioRepository;
 import cl.ucn.app.service.CategoriaService;
 import cl.ucn.app.service.PedidoService;
 import cl.ucn.app.service.ProductoService;
+import cl.ucn.app.service.ReglaTransicionEstado;
+import cl.ucn.app.service.TransicionAdmin;
+import cl.ucn.app.service.TransicionBarista;
+import cl.ucn.app.service.TransicionCajero;
 import io.javalin.http.Context;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -34,13 +38,20 @@ public class CafeteriaController {
 
     private static final String FLASH_MENSAJE = "cafeteriaMensaje";
 
-    // Permisos por rol: para cambiar quién puede hacer qué basta con editar estas listas.
+    // Permisos por rol: para cambiar quién puede hacer qué basta con editar estas
+    // listas.
     private static final Set<String> VER_PANEL = Set.of(ADMIN, CAJERO, BARISTA);
     private static final Set<String> GESTIONAR_CATALOGO = Set.of(ADMIN);
-    private static final Set<String> GESTIONAR_STOCK = Set.of(ADMIN, CAJERO);
+    private static final Set<String> GESTIONAR_STOCK = Set.of(ADMIN);
     private static final Set<String> GESTIONAR_PEDIDOS = Set.of(ADMIN, CAJERO);
     private static final Set<String> CAMBIAR_ESTADO = Set.of(ADMIN, CAJERO, BARISTA);
-    private static final Set<String> VER_VENTAS = Set.of(ADMIN, CAJERO);
+    private static final Set<String> VER_VENTAS = Set.of(ADMIN);
+
+    private static final ReglaTransicionEstado SIN_TRANSICION = estado -> null;
+    private static final Map<String, ReglaTransicionEstado> REGLAS_ESTADO = Map.of(
+            ADMIN, new TransicionAdmin(),
+            BARISTA, new TransicionBarista(),
+            CAJERO, new TransicionCajero());
 
     private final CategoriaService categoriaService;
     private final ProductoService productoService;
@@ -52,9 +63,9 @@ public class CafeteriaController {
     }
 
     public CafeteriaController(CategoriaService categoriaService,
-                               ProductoService productoService,
-                               PedidoService pedidoService,
-                               UsuarioRepository usuarioRepository) {
+            ProductoService productoService,
+            PedidoService pedidoService,
+            UsuarioRepository usuarioRepository) {
         this.categoriaService = Objects.requireNonNull(categoriaService);
         this.productoService = Objects.requireNonNull(productoService);
         this.pedidoService = Objects.requireNonNull(pedidoService);
@@ -114,7 +125,8 @@ public class CafeteriaController {
         }
     }
 
-    // ---------------------------------------------------------------- POST: catálogo y stock
+    // ---------------------------------------------------------------- POST:
+    // catálogo y stock
 
     public void registrarCategoria(Context ctx) {
         ejecutar(ctx, GESTIONAR_CATALOGO, () -> {
@@ -145,7 +157,8 @@ public class CafeteriaController {
         });
     }
 
-    // ---------------------------------------------------------------- POST: pedidos
+    // ---------------------------------------------------------------- POST:
+    // pedidos
 
     public void crearPedido(Context ctx) {
         ejecutar(ctx, GESTIONAR_PEDIDOS, () -> {
@@ -167,12 +180,15 @@ public class CafeteriaController {
         });
     }
 
-    // PedidoService solo permite avanzar un paso en el flujo:
-    // PENDIENTE -> EN_PREPARACION -> LISTO -> ENTREGADO.
+    // PedidoService delega en ReglaTransicionEstado según el rol en sesión:
+    // BARISTA: PENDIENTE -> EN_PREPARACION -> LISTO; CAJERO: LISTO -> ENTREGADO;
+    // ADMIN: flujo completo.
     public void avanzarEstado(Context ctx) {
         ejecutar(ctx, CAMBIAR_ESTADO, () -> {
             Long pedidoId = parseId(ctx.pathParam("id"), "pedido");
-            Pedido pedido = pedidoService.avanzarEstado(pedidoId);
+            String rol = ctx.sessionAttribute("usuarioRol");
+            ReglaTransicionEstado regla = REGLAS_ESTADO.getOrDefault(rol == null ? "" : rol, SIN_TRANSICION);
+            Pedido pedido = pedidoService.avanzarEstado(pedidoId, regla);
             return "El pedido #" + pedidoId + " ahora está en estado " + pedido.getEstado() + ".";
         });
     }
@@ -185,7 +201,8 @@ public class CafeteriaController {
         });
     }
 
-    // ---------------------------------------------------------------- Infraestructura
+    // ----------------------------------------------------------------
+    // Infraestructura
 
     // Flujo común de los POST: autoriza, ejecuta, y si sale bien redirige (PRG);
     // si falla muestra el error en la misma página.
@@ -235,6 +252,7 @@ public class CafeteriaController {
         model.put("puedePedidos", rol != null && GESTIONAR_PEDIDOS.contains(rol));
         model.put("puedeEstado", rol != null && CAMBIAR_ESTADO.contains(rol));
         model.put("puedeVentas", rol != null && VER_VENTAS.contains(rol));
+        model.put("reglaEstado", REGLAS_ESTADO.getOrDefault(rol == null ? "" : rol, SIN_TRANSICION));
 
         // El mensaje de éxito viene de la sesión y se muestra una sola vez.
         String mensaje = ctx.sessionAttribute(FLASH_MENSAJE);

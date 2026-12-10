@@ -73,6 +73,11 @@ class PedidoServiceTest {
     }
 
     @Test
+    void avanzarEstadoRechazaReglaNula() {
+        assertThrows(IllegalArgumentException.class, () -> service.avanzarEstado(1L, null));
+    }
+
+    @Test
     void buscarPedidoInexistenteLanzaError() {
         when(pedidos.findById(99L)).thenReturn(null);
         assertThrows(IllegalArgumentException.class, () -> service.buscarPedido(99L));
