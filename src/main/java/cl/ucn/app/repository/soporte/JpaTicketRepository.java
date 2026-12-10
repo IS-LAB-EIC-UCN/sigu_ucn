@@ -4,6 +4,9 @@ import cl.ucn.app.config.JPAUtil;
 import cl.ucn.app.model.soporte.Ticket;
 import cl.ucn.app.model.soporte.Categoria;
 import cl.ucn.app.model.soporte.PrioridadTicket;
+import cl.ucn.app.model.soporte.RolesSoporte;
+import cl.ucn.app.model.soporte.Comentario;
+import cl.ucn.app.model.soporte.ComentarioDetalle;
 import jakarta.persistence.EntityManager;
 import cl.ucn.app.model.Usuario;
 import cl.ucn.app.model.soporte.EstadoTicket;
@@ -144,16 +147,89 @@ public class JpaTicketRepository implements TicketRepository {
         }
     }
 
+    @Override
+    public List<Ticket> listarTicketsParaComentarios(Long usuarioId) {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            Usuario actor = buscarUsuarioActivo(em, usuarioId);
+            return em.createQuery(
+                            "SELECT t FROM Ticket t LEFT JOIN FETCH t.categoria " +
+                                    "LEFT JOIN t.tecnicoAsignado tecnico " +
+                                    "WHERE t.usuario.id = :usuarioId " +
+                                    "OR (:esTecnico = true AND tecnico.id = :usuarioId) " +
+                                    "ORDER BY t.fechaCreacion DESC, t.id DESC", Ticket.class)
+                    .setParameter("usuarioId", usuarioId)
+                    .setParameter("esTecnico", RolesSoporte.esTecnico(actor))
+                    .getResultList();
+        } finally {
+            em.close();
+        }
+    }
+
+    @Override
+    public List<ComentarioDetalle> listarComentarios(Long ticketId, Long usuarioId) {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            em.getTransaction().begin();
+            Usuario actor = buscarUsuarioActivo(em, usuarioId);
+            Ticket ticket = buscarTicket(em, ticketId, LockModeType.PESSIMISTIC_READ);
+            ticket.validarAccesoComentarios(actor);
+            List<ComentarioDetalle> comentarios = em.createQuery(
+                            "SELECT c FROM Comentario c JOIN FETCH c.autor " +
+                                    "WHERE c.ticket.id = :ticketId ORDER BY c.fecha ASC, c.id ASC", Comentario.class)
+                    .setParameter("ticketId", ticketId)
+                    .getResultList().stream().map(ComentarioDetalle::desde).toList();
+            em.getTransaction().commit();
+            return comentarios;
+        } catch (RuntimeException e) {
+            revertir(em);
+            throw e;
+        } finally {
+            em.close();
+        }
+    }
+
+    @Override
+    public ComentarioDetalle agregarComentario(Long ticketId, String contenido, Long usuarioId) {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            em.getTransaction().begin();
+            Ticket ticket = buscarTicket(em, ticketId, LockModeType.PESSIMISTIC_WRITE);
+            Usuario actor = buscarUsuarioActivo(em, usuarioId);
+            Comentario comentario = ticket.agregarComentario(contenido, actor);
+            em.persist(comentario);
+            em.getTransaction().commit();
+            return ComentarioDetalle.desde(comentario);
+        } catch (RuntimeException e) {
+            revertir(em);
+            throw e;
+        } finally {
+            em.close();
+        }
+    }
+
+    private Usuario buscarUsuarioActivo(EntityManager em, Long usuarioId) {
+        Usuario actor = em.find(Usuario.class, usuarioId);
+        if (actor == null || !Boolean.TRUE.equals(actor.getActivo())) {
+            throw new SecurityException("El usuario no está autorizado.");
+        }
+        return actor;
+    }
+
+    private Ticket buscarTicket(EntityManager em, Long ticketId, LockModeType bloqueo) {
+        Ticket ticket = em.find(Ticket.class, ticketId, bloqueo);
+        if (ticket == null) {
+            throw new NoSuchElementException("El ticket no existe.");
+        }
+        return ticket;
+    }
+
     private Ticket modificarComoTecnico(Long ticketId, Long tecnicoId, CambioTecnico cambio) {
         EntityManager em = JPAUtil.getEntityManager();
 
         try {
             em.getTransaction().begin();
-            Ticket ticket = em.find(Ticket.class, ticketId, LockModeType.PESSIMISTIC_WRITE);
-
-            if (ticket == null) {
-                throw new NoSuchElementException("El ticket no existe.");
-            }
+            Ticket ticket = buscarTicket(em, ticketId, LockModeType.PESSIMISTIC_WRITE);
 
             Usuario tecnico = em.find(Usuario.class, tecnicoId);
 

@@ -29,6 +29,18 @@ document.addEventListener("DOMContentLoaded", () => {
     const mensajePrioridad = document.getElementById("mensajePrioridad");
     let ticketsParaPrioridad = [];
 
+    const ticketComentario = document.getElementById("ticketComentario");
+    const contenidoComentario = document.getElementById("contenidoComentario");
+    const listaComentarios = document.getElementById("listaComentarios");
+    const estadoComentario = document.getElementById("estadoComentario");
+    const btnActualizarComentarios = document.getElementById("btnActualizarComentarios");
+    const btnAgregarComentario = document.getElementById("btnAgregarComentario");
+    const mensajeComentario = document.getElementById("mensajeComentario");
+    let ticketsParaComentarios = [];
+    let versionComentarios = 0;
+    let versionTicketsComentarios = 0;
+    let enviandoComentario = false;
+
     const csrf = formulario ?.querySelector('[name="csrfToken"]')?.value;
 
     async function peticion(url, opciones = {}) {
@@ -166,6 +178,125 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
+    function bloquearComentario(bloqueado) {
+        contenidoComentario.disabled = bloqueado;
+        btnAgregarComentario.disabled = bloqueado;
+    }
+
+    function mostrarComentarios(comentarios) {
+        listaComentarios.replaceChildren();
+        if (!comentarios.length) {
+            listaComentarios.textContent = "Todavía no hay comentarios.";
+            return;
+        }
+        comentarios.forEach(comentario => {
+            const item = document.createElement("article");
+            item.style.borderBottom = "1px solid #c9d2df";
+            item.style.padding = "10px 0";
+            const encabezado = document.createElement("strong");
+            const fecha = new Date(comentario.fecha);
+            encabezado.textContent = `${comentario.autor} — ${fecha.toLocaleString("es-CL")}`;
+            const texto = document.createElement("p");
+            texto.style.whiteSpace = "pre-wrap";
+            texto.style.overflowWrap = "anywhere";
+            texto.textContent = comentario.contenido;
+            item.append(encabezado, texto);
+            listaComentarios.append(item);
+        });
+    }
+
+    async function cargarComentarios() {
+        const version = ++versionComentarios;
+        const id = ticketComentario.value;
+        const ticket = ticketsParaComentarios.find(t => String(t.id) === id);
+        bloquearComentario(true);
+        listaComentarios.replaceChildren();
+        estadoComentario.textContent = ticket ? `Estado: ${ticket.estado}` : "";
+        if (!ticket) return;
+        try {
+            const resultado = await peticion(`/api/soporte/tickets/${id}/comentarios`);
+            if (version !== versionComentarios) return;
+            mostrarComentarios(resultado.datos);
+            if (ticket.estado === "CERRADO") {
+                estadoComentario.textContent += " — Solo lectura";
+            } else if (!enviandoComentario) {
+                bloquearComentario(false);
+            }
+        } catch (error) {
+            if (version !== versionComentarios) return;
+            informar(mensajeComentario, error.message, true);
+        }
+    }
+
+    async function cargarTicketsParaComentarios() {
+        if (!ticketComentario) return;
+        const version = ++versionTicketsComentarios;
+        ++versionComentarios;
+        bloquearComentario(true);
+        try {
+            const resultado = await peticion("/api/soporte/tickets/para-comentarios");
+            if (version !== versionTicketsComentarios) return;
+            const id = ticketComentario.value;
+            ticketsParaComentarios = resultado.datos;
+            completarSelector(ticketComentario, ticketsParaComentarios,
+                "Sin tickets disponibles", t => `#${t.id} — ${t.titulo} (${t.estado})`);
+            if (ticketsParaComentarios.some(t => String(t.id) === id)) {
+                ticketComentario.value = id;
+            } else {
+                contenidoComentario.value = "";
+            }
+            await cargarComentarios();
+        } catch (error) {
+            if (version !== versionTicketsComentarios) return;
+            ticketsParaComentarios = [];
+            completarSelector(ticketComentario, [], "No se pudieron cargar los tickets", () => "");
+            listaComentarios.replaceChildren();
+            estadoComentario.textContent = "";
+            contenidoComentario.value = "";
+            informar(mensajeComentario, error.message, true);
+        }
+    }
+
+    ticketComentario?.addEventListener("change", () => {
+        contenidoComentario.value = "";
+        mensajeComentario.textContent = "";
+        cargarComentarios();
+    });
+
+    btnActualizarComentarios?.addEventListener("click", () => {
+        mensajeComentario.textContent = "";
+        cargarTicketsParaComentarios();
+    });
+
+    btnAgregarComentario?.addEventListener("click", async () => {
+        const id = ticketComentario.value;
+        const contenido = contenidoComentario.value.trim();
+        if (!id || !contenido || contenido.length > 2000) {
+            informar(mensajeComentario, "Seleccione un ticket y escriba un comentario de hasta 2000 caracteres.", true);
+            return;
+        }
+        enviandoComentario = true;
+        bloquearComentario(true);
+        ticketComentario.disabled = true;
+        btnActualizarComentarios.disabled = true;
+        try {
+            const resultado = await peticion(`/api/soporte/tickets/${id}/comentarios`, {
+                method: "POST",
+                headers: {"Content-Type": "application/json", "X-CSRF-Token": csrf},
+                body: JSON.stringify({contenido})
+            });
+            contenidoComentario.value = "";
+            informar(mensajeComentario, resultado.mensaje);
+        } catch (error) {
+            informar(mensajeComentario, error.message, true);
+        } finally {
+            enviandoComentario = false;
+            ticketComentario.disabled = false;
+            btnActualizarComentarios.disabled = false;
+            await cargarTicketsParaComentarios();
+        }
+    });
+
     ticketPrioridad?.addEventListener("change", mostrarPrioridadActual);
 
     btnDefinirPrioridad?.addEventListener("click", async () => {
@@ -222,7 +353,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const datos = await peticion(formulario.action, {method: "POST", body: new FormData(formulario)});
             informar(mensaje, datos.mensaje);
             formulario.reset();
-            await cargarDatosAsignacion();
+            await Promise.all([cargarDatosAsignacion(), cargarTicketsParaComentarios()]);
 
         } catch (error) {
             informar(mensaje, error.message, true);
@@ -252,7 +383,7 @@ document.addEventListener("DOMContentLoaded", () => {
             );
 
             informar(mensajeAsignacion, resultado.mensaje);
-            await cargarDatosAsignacion();
+            await Promise.all([cargarDatosAsignacion(), cargarTicketsParaComentarios()]);
 
         } catch (error) {
             informar(mensajeAsignacion, error.message, true);
@@ -279,7 +410,7 @@ document.addEventListener("DOMContentLoaded", () => {
             );
 
             informar(mensajeResolucion, resultado.mensaje);
-            await Promise.all([cargarTicketsAsignados(), cargarTicketsEnResolucion(), cargarDatosClasificacion(), cargarDatosPrioridad()]);
+            await Promise.all([cargarTicketsAsignados(), cargarTicketsEnResolucion(), cargarDatosClasificacion(), cargarDatosPrioridad(), cargarTicketsParaComentarios()]);
         } catch (error) {
             informar(mensajeResolucion, error.message, true);
         } finally {
@@ -307,7 +438,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             informar(mensajeCierre, resultado.mensaje);
             resolucionCierre.value = "";
-            await Promise.all([cargarTicketsEnResolucion(), cargarDatosClasificacion(), cargarDatosPrioridad()]);
+            await Promise.all([cargarTicketsEnResolucion(), cargarDatosClasificacion(), cargarDatosPrioridad(), cargarTicketsParaComentarios()]);
         } catch (error) {
             informar(mensajeCierre, error.message, true);
         } finally {
@@ -320,4 +451,5 @@ document.addEventListener("DOMContentLoaded", () => {
     cargarTicketsEnResolucion();
     cargarDatosClasificacion();
     cargarDatosPrioridad();
+    cargarTicketsParaComentarios();
 });

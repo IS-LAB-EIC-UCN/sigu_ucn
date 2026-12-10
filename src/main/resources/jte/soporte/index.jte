@@ -52,6 +52,30 @@
                 </div>
             </div>
 
+            <div class="info-card" style="margin-top:24px;">
+                <h2>Comentarios del ticket (HU04)</h2>
+                <p>Consulte y comente sus tickets propios o los que tenga asignados. Los tickets cerrados son de solo lectura.</p>
+                <div class="form-group">
+                    <label for="ticketComentario">Ticket</label>
+                    <select id="ticketComentario" style="width:100%;padding:10px;">
+                        <option value="">Cargando tickets...</option>
+                    </select>
+                </div>
+                <button id="btnActualizarComentarios" type="button" class="primary-btn"
+                        style="background:#1f3b73;color:white;">Actualizar comentarios</button>
+                <p id="estadoComentario"></p>
+                <div id="listaComentarios" aria-live="polite" style="margin:16px 0;"></div>
+                <div class="form-group">
+                    <label for="contenidoComentario">Nuevo comentario</label>
+                    <textarea id="contenidoComentario" rows="4" maxlength="2000" disabled
+                              style="width:100%;padding:10px;border:1px solid #c9d2df;border-radius:8px;"
+                              placeholder="Escriba su comentario"></textarea>
+                </div>
+                <button id="btnAgregarComentario" type="button" class="primary-btn" disabled
+                        style="background:#1f3b73;color:white;">Agregar comentario</button>
+                <p id="mensajeComentario" role="status" aria-live="polite"></p>
+            </div>
+
             @if(esAdmin)
                 <div class="info-card" style="margin-top:24px;">
                     <h2>Asignar tickets a técnicos (HU02)</h2>

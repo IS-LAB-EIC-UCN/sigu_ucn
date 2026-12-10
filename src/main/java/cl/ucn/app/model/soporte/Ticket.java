@@ -66,6 +66,18 @@ public class Ticket {
         registrar(usuario, "Ticket creado", null, EstadoTicket.CREADO);
     }
 
+    public Comentario agregarComentario(String contenido, Usuario autor) {
+        validarAccesoComentarios(autor);
+
+        if (estaCerrado()) {
+            throw new IllegalStateException("No se puede comentar un ticket cerrado.");
+        }
+
+        Comentario comentario = new Comentario(this, autor, contenido);
+        registrar(autor, "Comentario agregado", null, null);
+        return comentario;
+    }
+
     public void asignarTecnico(Usuario tecnico, Usuario administrador) {
         Objects.requireNonNull(tecnico, "El técnico es obligatorio.");
         Objects.requireNonNull(administrador, "El administrador es obligatorio.");
@@ -156,6 +168,20 @@ public class Ticket {
         String anterior = this.prioridad == null ? "Sin definir" : this.prioridad.name();
         this.prioridad = prioridad;
         registrar(tecnico, "Prioridad: " + anterior + " -> " + prioridad.name(), null, null);
+    }
+
+    public void validarAccesoComentarios(Usuario actor) {
+        if (actor  == null || !Boolean.TRUE.equals(actor.getActivo())) {
+            throw new SecurityException("El usuario no está autorizado.");
+        }
+
+        boolean propietario = mismoUsuario(usuario, actor);
+        boolean tecnico = RolesSoporte.esTecnico(actor) && mismoUsuario(tecnicoAsignado, actor);
+
+        if (!propietario && !tecnico) {
+            throw new SecurityException("Solo el solicitante o el técnico asignado"
+                    + "pueden acceder a los comentarios.");
+        }
     }
 
     public boolean estaCerrado() {

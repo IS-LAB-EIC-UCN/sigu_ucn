@@ -182,6 +182,46 @@ public class SoporteController {
         });
     }
 
+    public void listarTicketsParaComentarios(Context ctx) {
+        if (!validarSesion(ctx)) return;
+
+        ejecutar(ctx, () -> responderOk(
+                ctx, "Tickets disponibles para comentarios.",
+                resumen(ticketService.listarTicketsParaComentarios(ctx.sessionAttribute("usuarioId")
+                ))
+        ));
+    }
+
+    public void listarComentarios(Context ctx) {
+        if (!validarSesion(ctx)) return;
+
+        ejecutar(ctx, () -> responderOk(
+                ctx, "Comentarios del ticket.",
+                ticketService.listarComentarios(leerId(ctx), ctx.sessionAttribute("usuarioId")
+                )
+        ));
+    }
+
+    public void agregarComentario(Context ctx) {
+        if (!validarSesion(ctx) || !validarCsrf(ctx, ctx.header("X-CSRF-Token"))) {return;}
+
+        ejecutar(ctx, () -> {
+            Long id = leerId(ctx);
+            ComentarioRequest solicitud = leerCuerpo(ctx, ComentarioRequest.class);
+            Long usuarioId = ctx.sessionAttribute("usuarioId");
+
+            var comentario = ticketService.agregarComentario(id, solicitud.contenido(), usuarioId);
+
+            ctx.status(201).json(Map.of(
+                    "exito", true,
+                    "mensaje", "Comentario agregado correctamente.",
+                    "datos", comentario
+            ));
+        });
+    }
+
+    record ComentarioRequest(String contenido) {}
+
     private PrioridadTicket leerPrioridad(String valor) {
         if (valor == null || valor.isBlank()) {
             throw new IllegalArgumentException("La prioridad es obligatoria.");

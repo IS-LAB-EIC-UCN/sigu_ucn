@@ -20,5 +20,8 @@ public class SoporteRoutes {
         config.routes.get("/api/soporte/categorias", controller::listarCategorias);
         config.routes.put("/api/soporte/tickets/{id}/categoria", controller::clasificarTicket);
         config.routes.put("/api/soporte/tickets/{id}/prioridad", controller::definirPrioridad);
+        config.routes.get("/api/soporte/tickets/para-comentarios", controller::listarTicketsParaComentarios);
+        config.routes.get("/api/soporte/tickets/{id}/comentarios", controller::listarComentarios);
+        config.routes.post("/api/soporte/tickets/{id}/comentarios", controller::agregarComentario);
     }
 }

@@ -2,6 +2,7 @@ package cl.ucn.app.repository.soporte;
 
 import cl.ucn.app.model.soporte.Ticket;
 import cl.ucn.app.model.soporte.PrioridadTicket;
+import cl.ucn.app.model.soporte.ComentarioDetalle;
 
 import java.util.List;
 
@@ -23,4 +24,10 @@ public interface TicketRepository {
     Ticket clasificarTicket(Long ticketId, Long categoriaId, Long tecnicoId);
 
     Ticket definirPrioridad(Long ticketId, PrioridadTicket prioridad, Long tecnicoId);
+
+    List<Ticket> listarTicketsParaComentarios(Long usuarioId);
+
+    List<ComentarioDetalle> listarComentarios(Long ticketId, Long usuarioId);
+
+    ComentarioDetalle agregarComentario(Long ticketId, String contenido, Long usuarioId);
 }

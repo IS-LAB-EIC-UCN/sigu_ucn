@@ -1,10 +1,7 @@
 package cl.ucn.app.service.soporte;
 
 import cl.ucn.app.model.Usuario;
-import cl.ucn.app.model.soporte.Ticket;
-import cl.ucn.app.model.soporte.Categoria;
-import cl.ucn.app.model.soporte.PrioridadTicket;
-import cl.ucn.app.model.soporte.TecnicoDisponible;
+import cl.ucn.app.model.soporte.*;
 import cl.ucn.app.repository.UsuarioRepository;
 import cl.ucn.app.repository.soporte.CategoriaRepository;
 import cl.ucn.app.repository.soporte.JpaPermisosSoporteRepository;
@@ -145,6 +142,23 @@ public class TicketService {
             throw new IllegalArgumentException("La prioridad es obligatoria.");
         }
         return ticketRepository.definirPrioridad(ticketId, prioridad, tecnicoId);
+    }
+
+    public List<Ticket> listarTicketsParaComentarios(Long usuarioId) {
+        validarId(usuarioId, "Usuario");
+        return ticketRepository.listarTicketsParaComentarios(usuarioId);
+    }
+
+    public List<ComentarioDetalle> listarComentarios (Long ticketId, Long usuarioId) {
+        validarId(usuarioId, "Usuario");
+        validarId(ticketId, "Ticket");
+        return ticketRepository.listarComentarios(ticketId, usuarioId);
+    }
+
+    public ComentarioDetalle agregarComentario(Long ticketId, String contenido, Long usuarioId) {
+        validarId(usuarioId, "Usuario");
+        validarId(ticketId, "Ticket");
+        return ticketRepository.agregarComentario(ticketId, Comentario.validarContenido(contenido), usuarioId);
     }
 
     private void exigirAdministrador(Long usuarioId) {

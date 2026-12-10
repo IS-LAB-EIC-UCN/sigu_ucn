@@ -309,4 +309,85 @@ class TicketTest {
     private static HistorialTicket ultima(List<HistorialTicket> historial) {
         return historial.get(historial.size() - 1);
     }
+    @Test
+    void agregarComentario_solicitanteEnTicketCreado_registraAutorFechaEHistorial() {
+        Comentario comentario = ticket.agregarComentario("  Más información  ", solicitante);
+        assertSame(ticket, comentario.getTicket());
+        assertSame(solicitante, comentario.getAutor());
+        assertEquals("Más información", comentario.getContenido());
+        assertNotNull(comentario.getFecha());
+        assertEquals(EstadoTicket.CREADO, ticket.getEstado());
+        assertEquals(2, ticket.getHistorial().size());
+        HistorialTicket entrada = ultima(ticket.getHistorial());
+        assertSame(solicitante, entrada.getAutor());
+        assertEquals("Comentario agregado", entrada.getAccionRealizada());
+        assertNull(entrada.getEstadoAnterior());
+        assertNull(entrada.getEstadoNuevo());
+    }
+
+    @Test
+    void agregarComentario_tecnicoAsignado_permiteVariosSinCambiarDatos() {
+        dejarEnResolucion();
+        Categoria categoria = new Categoria("Hardware", null);
+        ticket.clasificar(categoria, tecnico);
+        ticket.definirPrioridad(PrioridadTicket.ALTA, tecnico);
+        int antes = ticket.getHistorial().size();
+        Comentario primero = ticket.agregarComentario("Revisando equipo", tecnico);
+        Comentario segundo = ticket.agregarComentario("Prueba completada", tecnico);
+        assertSame(tecnico, primero.getAutor());
+        assertEquals("Prueba completada", segundo.getContenido());
+        assertEquals(antes + 2, ticket.getHistorial().size());
+        assertEquals(EstadoTicket.EN_RESOLUCION, ticket.getEstado());
+        assertSame(categoria, ticket.getCategoria());
+        assertEquals(PrioridadTicket.ALTA, ticket.getPrioridad());
+    }
+
+    @Test
+    void agregarComentario_solicitanteAjenoOtroTecnicoYAdmin_rechazaSinHistorial() {
+        ticket.asignarTecnico(tecnico, admin);
+        Usuario ajeno = usuario("Otro estudiante", "ESTUDIANTE");
+        int antes = ticket.getHistorial().size();
+        for (Usuario actor : List.of(ajeno, otroTecnico, admin)) {
+            assertThrows(SecurityException.class, () -> ticket.agregarComentario("Texto", actor));
+            assertThrows(SecurityException.class, () -> ticket.validarAccesoComentarios(actor));
+        }
+        assertEquals(antes, ticket.getHistorial().size());
+    }
+
+    @Test
+    void agregarComentario_tecnicoPropietario_actuaComoSolicitante() {
+        Ticket propio = new Ticket("Problema", "Descripción", otroTecnico);
+        assertSame(otroTecnico, propio.agregarComentario("Detalle", otroTecnico).getAutor());
+    }
+
+    @Test
+    void agregarComentario_ticketCerrado_permiteLeerPeroNoEscribir() {
+        dejarEnResolucion();
+        ticket.registrarResolucion("Solucionado", tecnico);
+        ticket.cerrar(tecnico);
+        ticket.validarAccesoComentarios(solicitante);
+        ticket.validarAccesoComentarios(tecnico);
+        int antes = ticket.getHistorial().size();
+        assertThrows(IllegalStateException.class, () -> ticket.agregarComentario("Texto", solicitante));
+        assertThrows(IllegalStateException.class, () -> ticket.agregarComentario("Texto", tecnico));
+        assertEquals(antes, ticket.getHistorial().size());
+    }
+
+    @Test
+    void agregarComentario_contenidoInvalido_noRegistraHistorial() {
+        int antes = ticket.getHistorial().size();
+        for (String texto : new String[]{null, "", " \t\n", "a".repeat(2001)}) {
+            assertThrows(IllegalArgumentException.class, () -> ticket.agregarComentario(texto, solicitante));
+        }
+        assertEquals(antes, ticket.getHistorial().size());
+        assertEquals(2000, ticket.agregarComentario("a".repeat(2000), solicitante).getContenido().length());
+    }
+
+    @Test
+    void agregarComentario_usuarioInactivo_rechazaInclusoSiEsPropietario() {
+        solicitante.setActivo(false);
+        assertThrows(SecurityException.class, () -> ticket.agregarComentario("Texto", solicitante));
+        assertThrows(SecurityException.class, () -> ticket.validarAccesoComentarios(solicitante));
+        assertEquals(1, ticket.getHistorial().size());
+    }
 }

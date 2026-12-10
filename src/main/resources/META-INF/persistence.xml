@@ -16,6 +16,7 @@
         <class>cl.ucn.app.model.soporte.Ticket</class>
         <class>cl.ucn.app.model.soporte.HistorialTicket</class>
         <class>cl.ucn.app.model.soporte.Categoria</class>
+        <class>cl.ucn.app.model.soporte.Comentario</class>
 
         <properties>
             <property name="jakarta.persistence.jdbc.driver" value="org.postgresql.Driver"/>

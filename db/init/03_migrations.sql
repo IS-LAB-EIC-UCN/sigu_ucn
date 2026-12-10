@@ -10,6 +10,7 @@ BEGIN;
 \i /migrations/G4_04_historialTickets.sql
 \i /migrations/G4_05_cierreTicket.sql
 \i /migrations/G4_06_categoriasTicket.sql
-\I /migrations/G4_07_prioridadTicket.sql
+\i /migrations/G4_07_prioridadTicket.sql
+\i /migrations/G4_08_comentariosTicket.sql
 
 COMMIT;
