@@ -179,3 +179,63 @@ CREATE INDEX idx_inv_productos_tipo ON inv_productos(tipo);
 CREATE INDEX idx_inv_prestamos_usuario_id ON inv_prestamos(usuario_id);
 CREATE INDEX idx_inv_movimientos_insumo_id ON inv_movimientos(insumo_id);
 CREATE INDEX idx_inv_movimientos_fecha ON inv_movimientos(fecha);
+
+--Regla de integridad: un préstamo solo puede referirse a un EQUIPO
+CREATE OR REPLACE FUNCTION inv_validar_prestamo_equipo()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM inv_productos
+        WHERE id = NEW.equipo_id AND tipo = 'EQUIPO'
+    ) THEN
+        RAISE EXCEPTION 'El producto % no es un equipo, no se puede prestar', NEW.equipo_id
+        USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_inv_prestamos_solo_equipos
+    BEFORE INSERT OR UPDATE OF equipo_id ON inv_prestamos 
+    FOR EACH ROW
+    EXECUTE FUNCTION inv_validar_prestamo_equipo();
+
+--Regla de la integridad: un movimiento solo puede referirse a un INSUMO
+CREATE OR REPLACE FUNCTION inv_validar_movimiento_insumo()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM inv_productos
+        WHERE id = NEW.insumo_id AND tipo = 'INSUMO'
+    ) THEN
+        RAISE EXCEPTION 'El producto % no es un insumo, no se puede registrar el movimiento', NEW.insumo.id 
+            USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_inv_movimientos_solo_insumos
+    BEFORE INSERT OR UPDATE OF insumo_id ON inv_movimientos 
+    FOR EACH ROW
+    EXECUTE FUNCTION inv_validar_movimiento_insumo();
+
+-- Regla de integridad: el tipo de un producto no cambia si ya tiene préstamos o movimientos
+CREATE OR REPLACE FUNCTION inv_validar_cambio_tipo()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF NEW.tipo <> OLD.tipo AND (
+        EXISTS (SELECT 1 FROM inv_prestamos WHERE equipo_id = OLD.id)
+        OR EXISTS (SELECT 1 FROM inv_movimientos WHERE insumo_id = OLD.id)
+    ) THEN
+        RAISE EXCEPTION 'El producto % tiene préstamos o movimiento; no se puede cambiar su tipo', OLD.id 
+            USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_inv_productos_tipo_fijo
+    BEFORE UPDATE OF tipo ON inv_productos
+    FOR EACH ROW
+    EXECUTE FUNCTION inv_validar_cambio_tipo();
