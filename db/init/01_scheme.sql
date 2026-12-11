@@ -213,7 +213,7 @@ BEGIN
         SELECT 1 FROM inv_productos
         WHERE id = NEW.insumo_id AND tipo = 'INSUMO'
     ) THEN
-        RAISE EXCEPTION 'El producto % no es un insumo, no se puede registrar el movimiento', NEW.insumo.id 
+        RAISE EXCEPTION 'El producto % no es un insumo, no se puede registrar el movimiento', NEW.insumo_id 
             USING ERRCODE = 'check_violation';
     END IF;
     RETURN NEW;
