@@ -410,3 +410,75 @@ La base del sistema será común para todos los equipos. Cada grupo desarrollar�
 - la configuración base;
 - el modelo de persistencia;
 - la navegación principal del sistema.
+
+---
+
+## 10. Módulo Biblioteca (Grupo 2)
+
+Sistema de gestión de biblioteca: lectores, catálogo (libros, ejemplares, autores y categorías), préstamos, devoluciones, multas por atraso, bloqueo de lectores con deuda e historial de préstamos.
+
+### Levantar el módulo con Docker
+
+> **Aviso:** si hay un PostgreSQL local escuchando en el puerto 5432, hay que detenerlo antes de levantar el contenedor; si no, la aplicación se conectará a la base equivocada:
+>
+> ```bash
+> brew services stop postgresql@16
+> lsof -i :5432   # no debe aparecer ningún proceso postgres fuera de Docker
+> ```
+
+Los scripts `db/init/20_biblioteca_schema.sql` (tablas, restricciones e índices) y `db/init/21_biblioteca_seed.sql` (datos de prueba) se ejecutan **solo cuando se crea el volumen**. Si el volumen ya existía antes de incorporar el módulo, o después de cambiar esos scripts, hay que recrearlo (esto **borra los datos locales** de la base):
+
+```bash
+docker compose down -v
+docker compose up -d
+```
+
+Ejecutar la aplicación (macOS/Linux; en Windows usar `run.bat`):
+
+```bash
+rm -rf jte-classes
+mvn -q compile exec:exec -Dexec.executable=java "-Dexec.args=-cp %classpath cl.ucn.app.main.Main"
+```
+
+Abrir `http://localhost:7000/login` y luego ir a `http://localhost:7000/biblioteca`.
+
+### Usuarios de prueba
+
+| Usuario | Contraseña | Rol en Biblioteca | Datos de demostración |
+|---|---|---|---|
+| `admin@sigu.cl` | `admin123` | Bibliotecario (rol `ADMIN`) | Registra lectores, libros, devoluciones y pagos; administra el catálogo |
+| `docente@sigu.cl` | `docente123` | Lector `DOCENTE` (14 días, máx. 5 préstamos) | Tiene un préstamo **vencido** del ejemplar `EJ-RF-001`: no puede pedir préstamos (RN-07); al devolverlo se genera la multa y queda bloqueado |
+| `estudiante@sigu.cl` | `estudiante123` | Lector `ESTUDIANTE` (7 días, máx. 3 préstamos) | Historial con una devolución atrasada (multa pagada) y otra a tiempo |
+
+Además existe el lector `12.345.678-5` (Funcionario Demo, 10 días, máx. 3), sin cuenta de usuario, para consultar su estado por RUT. La multa es de $500 por día de atraso.
+
+### Rutas
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| GET | `/biblioteca` | Sesión | Búsqueda por título, autor o categoría; panel del lector o del bibliotecario |
+| GET | `/biblioteca/historial` | Sesión | Historial de préstamos (el lector ve el suyo; el bibliotecario filtra por RUT, código, estado y fechas) |
+| GET | `/biblioteca/lectores/estado` | ADMIN | Estado del lector por RUT: préstamos activos, multas y total adeudado |
+| POST | `/biblioteca/lectores` | ADMIN | Registrar lector |
+| POST | `/biblioteca/prestamos` | Sesión (lector) | Solicitar préstamo de un ejemplar |
+| POST | `/biblioteca/devoluciones` | ADMIN | Registrar devolución (genera multa y bloqueo si hay atraso) |
+| POST | `/biblioteca/multas/pago` | ADMIN | Registrar pago de multa (desbloquea si no quedan multas pendientes) |
+| GET | `/biblioteca/catalogo` | ADMIN | Administración del catálogo |
+| POST | `/biblioteca/libros` | ADMIN | Registrar libro con sus ejemplares |
+| POST | `/biblioteca/libros/{id}/editar` | ADMIN | Editar libro |
+| POST | `/biblioteca/libros/{id}/ejemplares` | ADMIN | Agregar ejemplar |
+| POST | `/biblioteca/ejemplares/{id}/estado` | ADMIN | Enviar a reparación, reintegrar o dar de baja un ejemplar |
+| POST | `/biblioteca/autores`, `/biblioteca/autores/{id}/editar` | ADMIN | Registrar o editar autor |
+| POST | `/biblioteca/categorias`, `/biblioteca/categorias/{id}/editar` | ADMIN | Registrar o editar categoría |
+
+Errores: datos inválidos → 400, sin sesión → 401, rol insuficiente → 403, regla de negocio → 409 (con el código de la regla, por ejemplo `[RN-02]`).
+
+### Pruebas
+
+Las pruebas no necesitan Docker: las de integración usan H2 en memoria (`src/test/resources/META-INF/persistence.xml`).
+
+```bash
+mvn clean test                              # 26 pruebas: 18 unitarias + 8 de integración
+mvn test -Dtest=BibliotecaServiceUnitTest   # solo unitarias (JUnit 5 + Mockito)
+mvn test -Dtest=BibliotecaIntegrationTest   # solo integración (JPA + H2)
+```
