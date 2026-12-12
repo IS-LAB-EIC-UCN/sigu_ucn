@@ -6,6 +6,8 @@ import cl.ucn.app.model.MovimientoInventario;
 import cl.ucn.app.model.TipoMovimiento;
 import cl.ucn.app.repository.MovimientoInventarioRepository;
 import cl.ucn.app.repository.ProductoRepository;
+import cl.ucn.app.util.FechasInventario;
+import java.time.LocalDate;
 
 import java.util.List;
 
@@ -54,6 +56,18 @@ public class StockService {
         public List<MovimientoInventario> historial(TipoMovimiento tipo) {
             return movimientoRepository.listar(tipo);
         }
+
+        public List<MovimientoInventario> historial(Long insumoId, TipoMovimiento tipo,
+    LocalDate desde, LocalDate hasta) {
+        if (desde != null && hasta != null && desde.isAfter(hasta)) {
+            throw new ReglaNegocioException(
+                "La fecha desde no puede ser posterior a la fecha hasta.");
+        }
+        return movimientoRepository.listar(insumoId, tipo,
+            desde == null ? null : FechasInventario.inicioDelDiaUtc(desde),
+            hasta == null ? null : FechasInventario.inicioDelDiaUtc(hasta.plusDays(1)));
+        }
+        
         private MovimientoInventario registrarMovimiento(Long insumoId, 
             Long usuarioId, TipoMovimiento tipo, Integer cantidad) {
                 if (usuarioId == null) {

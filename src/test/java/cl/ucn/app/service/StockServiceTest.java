@@ -13,6 +13,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -93,4 +95,20 @@ class StockServiceTest {
         assertTrue(service.historial(TipoMovimiento.ENTRADA).isEmpty());
         verify(movimientoRepository).listar(TipoMovimiento.ENTRADA);
     }
+    @Test
+    @DisplayName("CU07 el historial filtra por insumo, tipo y rango de fechas de Santiago")
+    void historialConFiltros() {
+        service.historial(5L, TipoMovimiento.SALIDA,
+            LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 10));
+        verify(movimientoRepository).listar(5L, TipoMovimiento.SALIDA,
+            LocalDateTime.of(2026, 12, 1, 3, 0), LocalDateTime.of(2026, 12, 11, 3, 0));
+    }
+
+    @Test
+    @DisplayName("CU07 rechaza un rango de fechas invertido")
+    void historialRechazaRangoInvertido() {
+        assertThrows(ReglaNegocioException.class, () -> service.historial(null, null,
+            LocalDate.of(2026, 12, 10), LocalDate.of(2026, 12, 1)));
+        verify(movimientoRepository, never()).listar(any(), any(), any(), any());
+    } 
 }

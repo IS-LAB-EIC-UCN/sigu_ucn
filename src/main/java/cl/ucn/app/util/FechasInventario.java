@@ -1,6 +1,7 @@
 package cl.ucn.app.util;
 
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
@@ -28,5 +29,9 @@ public final class FechasInventario {
             return "—";
         }
         return fechaUtc.atZone(ZoneOffset.UTC).withZoneSameInstant(SANTIAGO).format(FORMATO);
+    }
+    /**Inicio de un día en hora de Santiago, expresado en UTC para comparar con lo guardado */
+    public static LocalDateTime inicioDelDiaUtc(LocalDate dia) {
+        return dia.atStartOfDay(SANTIAGO).withZoneSameInstant(ZoneOffset.UTC).toLocalDateTime();
     }
 }

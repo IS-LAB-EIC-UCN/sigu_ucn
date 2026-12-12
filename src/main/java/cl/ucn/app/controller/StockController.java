@@ -7,6 +7,10 @@ import cl.ucn.app.service.InventarioService;
 import cl.ucn.app.service.StockService;
 import cl.ucn.app.util.RolesInventario;
 import io.javalin.http.Context;
+import cl.ucn.app.exception.ReglaNegocioException;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.List;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -72,13 +76,42 @@ public class StockController extends InventarioControllerBase {
         });
     }
 
-    /** GET /inventario/movimientos?tipo=ENTRADA|SALIDA */
+    /** GET /inventario/movimientos?insumo=&tipo=ENTRADA|SALIDA&desde=&hasta= */
     public void movimientos(Context ctx) {
         TipoMovimiento tipo = parseTipo(ctx.queryParam("tipo"));
+        String insumo = textoFiltro(ctx.queryParam("insumo"));
+        String desde = textoFiltro(ctx.queryParam("desde"));
+        String hasta = textoFiltro(ctx.queryParam("hasta"));
         Map<String, Object> datos = new HashMap<>();
-        datos.put("movimientos", stockService.historial(tipo));
+        datos.put("insumos", stockService.listarInsumos());
         datos.put("tipoSeleccionado", tipo == null ? "" : tipo.name());
+        datos.put("insumoSeleccionado", insumo);
+        datos.put("desde", desde);
+        datos.put("hasta", hasta);
+        datos.put("hayFiltros", tipo != null || !insumo.isEmpty() || !desde.isEmpty() || !hasta.isEmpty());
+        try {
+            datos.put("movimientos", stockService.historial(longOpcional(insumo), tipo,
+                parseFecha(desde), parseFecha(hasta)));
+        } catch (ReglaNegocioException e) {
+            datos.put("movimientos", List.of());
+            datos.put("errorFiltro", e.getMessage());
+        }
         render(ctx, "movimientos.jte", "Movimientos de inventario", datos);
+    }
+
+    private static String textoFiltro(String valor) {
+        return valor == null ? "" : valor.trim();
+    }
+
+    private static LocalDate parseFecha(String valor) {
+        if (valor.isEmpty()) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(valor);
+        } catch (DateTimeParseException e) {
+            throw new ReglaNegocioException("La fecha \"" + valor + "\" no es válida.");
+        }
     }
 
 
