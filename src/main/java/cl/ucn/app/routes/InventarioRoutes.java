@@ -17,6 +17,8 @@ import cl.ucn.app.controller.StockController;
 import cl.ucn.app.repository.JpaMovimientoInventarioRepository;
 import cl.ucn.app.repository.MovimientoInventarioRepository;
 import cl.ucn.app.service.StockService;
+import cl.ucn.app.service.ProveedorService;
+import cl.ucn.app.controller.ProveedorController;
 
 import static cl.ucn.app.controller.ControlAcceso.requiere;
 import static cl.ucn.app.util.RolesInventario.SOLO_ADMIN;
@@ -53,6 +55,12 @@ public final class InventarioRoutes {
         // CU01 - Registrar productos e insumos (administrador)
         config.routes.get("/inventario/productos/nuevo", requiere(SOLO_ADMIN, inventario::formularioProducto));
         config.routes.post("/inventario/productos/nuevo", requiere(SOLO_ADMIN, inventario::registrarProducto));
+
+        // CU06 - Registrar proveedores (administrador)
+        ProveedorController proveedores = new ProveedorController(new ProveedorService(proveedorRepository));
+        config.routes.get("/inventario/proveedores", requiere(SOLO_ADMIN, proveedores::lista));
+        config.routes.get("/inventario/proveedores/nuevo", requiere(SOLO_ADMIN, proveedores::formulario));
+        config.routes.post("/inventario/proveedores/nuevo", requiere(SOLO_ADMIN, proveedores::registrar));
 
         // Persistencia y negocio de préstamos
         PrestamoRepository prestamoRepository = new JpaPrestamoRepository();

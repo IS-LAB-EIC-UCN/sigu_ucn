@@ -10,6 +10,10 @@ import java.util.Optional;
  */
 public interface ProveedorRepository {
 
+    boolean existeIdentificador(String identificador);
+
+    void guardar(Proveedor proveedor);
+
     List<Proveedor> listar();
 
     Optional<Proveedor> buscarPorId(Long id);
