@@ -13,10 +13,15 @@ import java.nio.file.Paths;
 
 public class Main {
     public static void main(String[] args) {
+        createApp().start(7000);
+    }
+
+    /** Permite iniciar la misma aplicación en un puerto libre durante las pruebas. */
+    public static Javalin createApp() {
 
         System.out.println("JTE Class found: " + gg.jte.html.HtmlTemplateOutput.class.getName());
 
-        Javalin app = Javalin.create(config -> {
+        return Javalin.create(config -> {
 
             // 1. Forzamos al motor JTE a buscar en el recurso correcto del Classpath
             // Esto soluciona problemas donde el IDE no mapea bien la carpeta "jte"
@@ -42,6 +47,5 @@ public class Main {
             InventarioRoutes.register(config);
         });
 
-        app.start(7000);
     }
 }
