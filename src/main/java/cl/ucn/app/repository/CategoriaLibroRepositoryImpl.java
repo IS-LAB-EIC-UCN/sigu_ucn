@@ -1,7 +1,7 @@
 package cl.ucn.app.repository;
 
 import cl.ucn.app.config.JPAUtil;
-import cl.ucn.app.model.Categoria;
+import cl.ucn.app.model.CategoriaLibro;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.NoResultException;
 import jakarta.persistence.TypedQuery;
@@ -9,24 +9,24 @@ import jakarta.persistence.TypedQuery;
 import java.util.List;
 import java.util.Optional;
 
-public class CategoriaRepositoryImpl implements CategoriaRepository {
+public class CategoriaLibroRepositoryImpl implements CategoriaLibroRepository {
 
     @Override
-    public Optional<Categoria> findById(Long id) {
+    public Optional<CategoriaLibro> findById(Long id) {
         EntityManager em = JPAUtil.getEntityManager();
         try {
-            return Optional.ofNullable(em.find(Categoria.class, id));
+            return Optional.ofNullable(em.find(CategoriaLibro.class, id));
         } finally {
             if (!JPAUtil.isManagedTransaction()) em.close();
         }
     }
 
     @Override
-    public Optional<Categoria> findByNombre(String nombre) {
+    public Optional<CategoriaLibro> findByNombre(String nombre) {
         EntityManager em = JPAUtil.getEntityManager();
         try {
-            TypedQuery<Categoria> q = em.createQuery(
-                "SELECT c FROM Categoria c WHERE LOWER(c.nombre) = LOWER(:nombre)", Categoria.class);
+            TypedQuery<CategoriaLibro> q = em.createQuery(
+                "SELECT c FROM CategoriaLibro c WHERE LOWER(c.nombre) = LOWER(:nombre)", CategoriaLibro.class);
             q.setParameter("nombre", nombre);
             return Optional.of(q.getSingleResult());
         } catch (NoResultException e) {
@@ -37,10 +37,10 @@ public class CategoriaRepositoryImpl implements CategoriaRepository {
     }
 
     @Override
-    public List<Categoria> findAll() {
+    public List<CategoriaLibro> findAll() {
         EntityManager em = JPAUtil.getEntityManager();
         try {
-            TypedQuery<Categoria> q = em.createQuery("SELECT c FROM Categoria c ORDER BY c.nombre", Categoria.class);
+            TypedQuery<CategoriaLibro> q = em.createQuery("SELECT c FROM CategoriaLibro c ORDER BY c.nombre", CategoriaLibro.class);
             return q.getResultList();
         } finally {
             if (!JPAUtil.isManagedTransaction()) em.close();
@@ -48,7 +48,7 @@ public class CategoriaRepositoryImpl implements CategoriaRepository {
     }
 
     @Override
-    public Categoria save(Categoria categoria) {
+    public CategoriaLibro save(CategoriaLibro categoria) {
         EntityManager em = JPAUtil.getEntityManager();
         boolean managed = JPAUtil.isManagedTransaction();
         try {
@@ -65,7 +65,7 @@ public class CategoriaRepositoryImpl implements CategoriaRepository {
     }
 
     @Override
-    public void update(Categoria categoria) {
+    public void update(CategoriaLibro categoria) {
         EntityManager em = JPAUtil.getEntityManager();
         boolean managed = JPAUtil.isManagedTransaction();
         try {

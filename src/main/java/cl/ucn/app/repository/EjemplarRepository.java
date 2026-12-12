@@ -12,4 +12,6 @@ public interface EjemplarRepository {
     List<Ejemplar> findByLibroIdAndEstado(Long libroId, EstadoEjemplar estado);
     Ejemplar save(Ejemplar ejemplar);
     void update(Ejemplar ejemplar);
+    /** Relee el ejemplar con SELECT ... FOR UPDATE; solo dentro de una transacción. */
+    void bloquearParaActualizar(Ejemplar ejemplar);
 }

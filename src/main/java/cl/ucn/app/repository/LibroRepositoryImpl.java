@@ -75,11 +75,13 @@ public class LibroRepositoryImpl implements LibroRepository {
             String patron = "%" + (termino == null ? "" : termino.trim().toLowerCase()) + "%";
             List<Libro> libros = em.createQuery(
                 "SELECT DISTINCT l FROM Libro l " +
-                "LEFT JOIN FETCH l.categoria c " +
-                "LEFT JOIN FETCH l.autores a " +
-                "WHERE LOWER(l.titulo) LIKE :patron " +
-                "   OR LOWER(c.nombre) LIKE :patron " +
-                "   OR LOWER(a.nombre) LIKE :patron " +
+                "LEFT JOIN FETCH l.categoria " +
+                "LEFT JOIN FETCH l.autores " +
+                "WHERE l.id IN (SELECT l2.id FROM Libro l2 " +
+                "   LEFT JOIN l2.categoria c LEFT JOIN l2.autores a " +
+                "   WHERE LOWER(l2.titulo) LIKE :patron " +
+                "      OR LOWER(c.nombre) LIKE :patron " +
+                "      OR LOWER(a.nombre) LIKE :patron) " +
                 "ORDER BY l.titulo", Libro.class)
                 .setParameter("patron", patron)
                 .getResultList();

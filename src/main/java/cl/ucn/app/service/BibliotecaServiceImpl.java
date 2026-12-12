@@ -134,17 +134,17 @@ public class BibliotecaServiceImpl implements BibliotecaService {
     }
 
     @Override
-    public List<Categoria> listarCategorias() {
+    public List<CategoriaLibro> listarCategorias() {
         return catalogoService.listarCategorias();
     }
 
     @Override
-    public Categoria registrarCategoria(String nombre) {
+    public CategoriaLibro registrarCategoria(String nombre) {
         return catalogoService.registrarCategoria(nombre);
     }
 
     @Override
-    public Categoria editarCategoria(Long categoriaId, String nuevoNombre) {
+    public CategoriaLibro editarCategoria(Long categoriaId, String nuevoNombre) {
         return catalogoService.editarCategoria(categoriaId, nuevoNombre);
     }
 

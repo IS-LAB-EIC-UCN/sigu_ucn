@@ -132,3 +132,8 @@ CREATE INDEX idx_prestamos_lector_id ON prestamos(lector_id);
 CREATE INDEX idx_prestamos_ejemplar_id ON prestamos(ejemplar_id);
 CREATE INDEX idx_prestamos_estado ON prestamos(estado);
 CREATE INDEX idx_multas_estado ON multas(estado);
+
+-- RN-01: un ejemplar no puede tener más de un préstamo ACTIVO a la vez.
+-- Índice único parcial: la base rechaza un segundo préstamo activo del mismo
+-- ejemplar aunque dos solicitudes concurrentes pasen la validación del servicio.
+CREATE UNIQUE INDEX ux_prestamo_activo ON prestamos(ejemplar_id) WHERE estado = 'ACTIVO';

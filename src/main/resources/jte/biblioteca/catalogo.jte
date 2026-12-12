@@ -1,7 +1,7 @@
 @import cl.ucn.app.model.Libro
 @import cl.ucn.app.model.Ejemplar
 @import cl.ucn.app.model.EstadoEjemplar
-@import cl.ucn.app.model.Categoria
+@import cl.ucn.app.model.CategoriaLibro
 @import cl.ucn.app.model.Autor
 @import java.util.List
 
@@ -10,7 +10,7 @@
 @param String usuarioRol
 @param boolean esBibliotecario
 @param List<Libro> libros
-@param List<Categoria> categorias
+@param List<CategoriaLibro> categorias
 @param List<Autor> autores
 @param String busqueda = ""
 @param String mensajeExito = null
@@ -56,7 +56,7 @@ content = @`
                     <input type="text" name="nombre" placeholder="Nueva categoría..." required style="flex:1; padding:8px; border:1px solid #c9d2df; border-radius:8px;" />
                     <button type="submit" class="btn-sm">Agregar</button>
                 </form>
-                @for(Categoria c : categorias)
+                @for(CategoriaLibro c : categorias)
                     <form method="POST" action="/biblioteca/categorias/${c.getId()}/editar" style="display:flex; gap:6px; margin-bottom:6px;">
                         <input type="text" name="nombre" value="${c.getNombre()}" required style="flex:1; padding:6px; border:1px solid #d7dde8; border-radius:6px;" />
                         <button type="submit" class="btn-sm">Guardar</button>
@@ -92,16 +92,16 @@ content = @`
                         <div class="filter-field" style="flex:1;">
                             <label>Categoría:</label>
                             <select name="categoriaId" required>
-                                @for(Categoria c : categorias)
+                                @for(CategoriaLibro c : categorias)
                                     <option value="${c.getId()}" selected="${c.getId().equals(libro.getCategoria().getId())}">${c.getNombre()}</option>
                                 @endfor
                             </select>
                         </div>
                         <div class="filter-field" style="flex:1;">
-                            <label>Autor principal:</label>
-                            <select name="autorId" required>
+                            <label>Autores (Ctrl/Cmd + clic para varios):</label>
+                            <select name="autorId" multiple size="3" required>
                                 @for(Autor a : autores)
-                                    <option value="${a.getId()}" selected="${!libro.getAutores().isEmpty() && a.getId().equals(libro.getAutores().get(0).getId())}">${a.getNombre()}</option>
+                                    <option value="${a.getId()}" selected="${libro.tieneAutor(a.getId())}">${a.getNombre()}</option>
                                 @endfor
                             </select>
                         </div>

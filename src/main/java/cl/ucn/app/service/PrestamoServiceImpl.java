@@ -38,6 +38,8 @@ public class PrestamoServiceImpl implements PrestamoService {
 
             Ejemplar ejemplar = ejemplarRepository.findById(ejemplarId)
                     .orElseThrow(() -> new DatosInvalidosException("ejemplarId", "Ejemplar no encontrado."));
+            // RN-01 con concurrencia: la segunda solicitud espera aquí y luego ve el ejemplar PRESTADO.
+            ejemplarRepository.bloquearParaActualizar(ejemplar);
             validarDisponibilidadEjemplar(ejemplar);
 
             LocalDate fechaLimite = fechaPrestamo.plusDays(lector.getTipo().getDiasPlazo());
@@ -54,6 +56,8 @@ public class PrestamoServiceImpl implements PrestamoService {
         return JPAUtil.runInTransaction(() -> {
             Ejemplar ejemplar = ejemplarRepository.findByCodigoInventario(codigoInventario)
                     .orElseThrow(() -> new DatosInvalidosException("codigoInventario", "El código de inventario no existe."));
+            // Dos devoluciones simultáneas: la segunda espera y luego no encuentra préstamo activo (RN-01).
+            ejemplarRepository.bloquearParaActualizar(ejemplar);
             Prestamo prestamo = prestamoRepository.findActivoPorEjemplarId(ejemplar.getId())
                     .orElseThrow(() -> new ReglaNegocioException("RN-01", "El ejemplar no tiene un préstamo activo asociado."));
 

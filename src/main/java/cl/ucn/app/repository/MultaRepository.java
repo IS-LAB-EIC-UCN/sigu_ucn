@@ -12,4 +12,6 @@ public interface MultaRepository {
     List<Multa> findByLectorIdAndEstado(Long lectorId, EstadoMulta estado);
     Multa save(Multa multa);
     void update(Multa multa);
+    /** Relee la multa con SELECT ... FOR UPDATE; solo dentro de una transacción. */
+    void bloquearParaActualizar(Multa multa);
 }

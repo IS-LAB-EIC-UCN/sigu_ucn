@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 
 @Entity
 @Table(name = "categorias")
-public class Categoria {
+public class CategoriaLibro {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -13,10 +13,10 @@ public class Categoria {
     @Column(nullable = false, unique = true, length = 100)
     private String nombre;
 
-    public Categoria() {
+    public CategoriaLibro() {
     }
 
-    public Categoria(String nombre) {
+    public CategoriaLibro(String nombre) {
         this.nombre = nombre;
     }
 

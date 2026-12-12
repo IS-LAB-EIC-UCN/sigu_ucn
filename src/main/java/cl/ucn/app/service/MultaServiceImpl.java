@@ -48,6 +48,8 @@ public class MultaServiceImpl implements MultaService {
         return JPAUtil.runInTransaction(() -> {
             Multa multa = multaRepository.findById(multaId)
                     .orElseThrow(() -> new DatosInvalidosException("multaId", "Multa no encontrada."));
+            // Dos pagos simultáneos: el segundo espera y luego ve la multa PAGADA (RN-06).
+            multaRepository.bloquearParaActualizar(multa);
             if (!multa.estaPendiente()) {
                 throw new ReglaNegocioException("RN-06", "La multa ya se encuentra pagada.");
             }

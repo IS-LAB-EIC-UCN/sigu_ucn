@@ -33,7 +33,7 @@ public class BibliotecaServiceUnitTest {
     @Mock private LectorRepository lectorRepository;
     @Mock private MultaRepository multaRepository;
     @Mock private BibliotecarioRepository bibliotecarioRepository;
-    @Mock private CategoriaRepository categoriaRepository;
+    @Mock private CategoriaLibroRepository categoriaRepository;
     @Mock private AutorRepository autorRepository;
 
     private CatalogoService catalogoService;
@@ -65,7 +65,7 @@ public class BibliotecaServiceUnitTest {
         Lector lector = new Lector("11.111.111-1", "Ana Estudiante", "ana@alumnos.ucn.cl", TipoLector.ESTUDIANTE);
         lector.setId(1L);
 
-        Categoria cat = new Categoria("Informática");
+        CategoriaLibro cat = new CategoriaLibro("Informática");
         Libro libro = new Libro("9789560011111", "Clean Code", "Editorial", 2020, cat);
         Ejemplar ejemplar = new Ejemplar("EJ-001", "Piso 1", libro);
         ejemplar.setId(10L);
@@ -107,7 +107,7 @@ public class BibliotecaServiceUnitTest {
         Lector lector = new Lector("11.111.111-1", "Carlos Lector", "carlos@ucn.cl", TipoLector.ESTUDIANTE);
         lector.setId(1L);
 
-        Categoria cat = new Categoria("Informática");
+        CategoriaLibro cat = new CategoriaLibro("Informática");
         Libro libro = new Libro("9789560011111", "Arquitectura", "Editorial", 2021, cat);
         Ejemplar ejemplar = new Ejemplar("EJ-002", "Piso 2", libro);
         ejemplar.setId(20L);
@@ -129,7 +129,7 @@ public class BibliotecaServiceUnitTest {
         Lector lector = new Lector("11.111.111-1", "Maria Atrasada", "maria@ucn.cl", TipoLector.ESTUDIANTE);
         lector.setId(1L);
 
-        Categoria cat = new Categoria("Matemáticas");
+        CategoriaLibro cat = new CategoriaLibro("Matemáticas");
         Libro libro = new Libro("9789560022222", "Cálculo", "Editorial", 2019, cat);
         Ejemplar ejVencido = new Ejemplar("EJ-VENCIDO", "Piso 1", libro);
         ejVencido.setId(99L);
@@ -153,7 +153,7 @@ public class BibliotecaServiceUnitTest {
         Lector lector = new Lector("11.111.111-1", "Pedro Lector", "pedro@ucn.cl", TipoLector.ESTUDIANTE);
         lector.setId(1L);
 
-        Categoria cat = new Categoria("Química");
+        CategoriaLibro cat = new CategoriaLibro("Química");
         Libro libro = new Libro("9789560033333", "Química", "Editorial", 2020, cat);
 
         LocalDate hoy = LocalDate.now();
@@ -182,7 +182,7 @@ public class BibliotecaServiceUnitTest {
         Lector lector = new Lector("11.111.111-1", "Laura", "laura@ucn.cl", TipoLector.ESTUDIANTE);
         lector.setId(1L);
 
-        Categoria cat = new Categoria("Historia");
+        CategoriaLibro cat = new CategoriaLibro("Historia");
         Libro libro = new Libro("9789560044444", "Historia", "Editorial", 2018, cat);
         Ejemplar ejemplar = new Ejemplar("EJ-HIST-01", "Piso 3", libro);
         ejemplar.setId(10L);
@@ -212,7 +212,7 @@ public class BibliotecaServiceUnitTest {
         Lector lector = new Lector("11.111.111-1", "Diego", "diego@ucn.cl", TipoLector.ESTUDIANTE);
         lector.setId(1L);
 
-        Categoria cat = new Categoria("Física");
+        CategoriaLibro cat = new CategoriaLibro("Física");
         Libro libro = new Libro("9789560055555", "Física Moderna", "Editorial", 2022, cat);
         Ejemplar ejemplar = new Ejemplar("EJ-FIS-01", "Piso 2", libro);
         ejemplar.setId(15L);
@@ -244,7 +244,7 @@ public class BibliotecaServiceUnitTest {
         Lector lector = new Lector("11.111.111-1", "Sonia", "sonia@ucn.cl", TipoLector.DOCENTE);
         lector.setId(1L);
 
-        Categoria cat = new Categoria("Arte");
+        CategoriaLibro cat = new CategoriaLibro("Arte");
         Libro libro = new Libro("9789560066666", "Arte Moderno", "Editorial", 2021, cat);
         Ejemplar ejemplar = new Ejemplar("EJ-ARTE-01", "Piso 1", libro);
         ejemplar.setId(25L);
@@ -270,7 +270,7 @@ public class BibliotecaServiceUnitTest {
         lector.setId(1L);
         lector.bloquear();
 
-        Categoria cat = new Categoria("Biología");
+        CategoriaLibro cat = new CategoriaLibro("Biología");
         Libro libro = new Libro("9789560077777", "Biología Celular", "Editorial", 2020, cat);
         Ejemplar ej = new Ejemplar("EJ-BIO-01", "Piso 1", libro);
         ej.setId(30L);
@@ -308,7 +308,7 @@ public class BibliotecaServiceUnitTest {
     @DisplayName("CP-11: Rechazar registro de libro con ISBN duplicado (RN-10)")
     void registrarLibroIsbnDuplicado() {
         String isbn = "978-0-13-214301-1";
-        Categoria cat = new Categoria("Filosofía");
+        CategoriaLibro cat = new CategoriaLibro("Filosofía");
         cat.setId(1L);
         Libro existente = new Libro(IsbnValidator.normalizar(isbn), "Existente", "Ed", 2019, cat);
 
@@ -344,7 +344,7 @@ public class BibliotecaServiceUnitTest {
     @Test
     @DisplayName("CP-13: Impedir dar de baja un ejemplar PRESTADO y permitir reintegrar reparado (RF-10, RN-09, HU-07a)")
     void gestionarEstadoEjemplarRespetaRN09() {
-        Categoria cat = new Categoria("Software");
+        CategoriaLibro cat = new CategoriaLibro("Software");
         Libro libro = new Libro("9780132350884", "Clean Code", "Prentice", 2008, cat);
 
         Ejemplar prestado = new Ejemplar("EJ-P1", "A1", libro);

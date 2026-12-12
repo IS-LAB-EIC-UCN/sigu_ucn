@@ -61,4 +61,19 @@ final class BibliotecaAuthHelper {
             throw new DatosInvalidosException(nombreCampo, "El campo " + nombreCampo + " debe ser numérico.");
         }
     }
+
+    /**
+     * Parsea directamente como int: un valor fuera del rango de int se rechaza
+     * en vez de desbordar silenciosamente (p. ej. 4294969296 no se convierte en 2000).
+     */
+    static int parsearIntObligatorio(String valor, String nombreCampo) {
+        if (valor == null || valor.isBlank()) {
+            throw new DatosInvalidosException(nombreCampo, "El campo " + nombreCampo + " es obligatorio.");
+        }
+        try {
+            return Integer.parseInt(valor.trim());
+        } catch (NumberFormatException e) {
+            throw new DatosInvalidosException(nombreCampo, "El campo " + nombreCampo + " debe ser un número entero válido.");
+        }
+    }
 }

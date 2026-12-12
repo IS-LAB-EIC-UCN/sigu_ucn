@@ -4,6 +4,7 @@ import cl.ucn.app.dto.EstadoLectorDTO;
 import cl.ucn.app.model.*;
 import cl.ucn.app.service.*;
 import io.javalin.http.Context;
+import jakarta.persistence.PersistenceException;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
@@ -153,7 +154,9 @@ public class BibliotecaController {
 
         String rutRetorno = ctx.formParam("rutRetorno");
         if (rutRetorno != null && !rutRetorno.isBlank()) {
-            ctx.redirect("/biblioteca/lectores/estado?rut=" + rutRetorno.trim() + "&success=pago");
+            ctx.redirect("/biblioteca/lectores/estado?rut="
+                    + java.net.URLEncoder.encode(rutRetorno.trim(), java.nio.charset.StandardCharsets.UTF_8)
+                    + "&success=pago");
             return;
         }
         ctx.redirect("/biblioteca?success=pago");
@@ -172,6 +175,34 @@ public class BibliotecaController {
     public void manejarAccesoDenegado(AccesoDenegadoException e, Context ctx) {
         String titulo = e.getStatusCode() == 401 ? "Sesión requerida" : "Acceso denegado";
         responderError(ctx, e.getStatusCode(), titulo, null, e.getMessage(), e.getMessage());
+    }
+
+    /**
+     * Red de seguridad para errores de la base de datos (RNF-06): traduce restricciones
+     * conocidas a mensajes de negocio y nunca expone detalles internos al usuario.
+     */
+    public void manejarErrorPersistencia(PersistenceException e, Context ctx) {
+        String causa = mensajesEncadenados(e);
+        if (causa.contains("ux_prestamo_activo")) {
+            manejarReglaNegocio(new ReglaNegocioException("RN-01", "El ejemplar acaba de ser prestado a otro lector."), ctx);
+        } else if (causa.contains("multas_prestamo_id_key")) {
+            manejarReglaNegocio(new ReglaNegocioException("RN-01", "El préstamo ya fue devuelto."), ctx);
+        } else if (causa.contains("duplicate key")) {
+            manejarReglaNegocio(new ReglaNegocioException("RN-10", "El registro ya existe."), ctx);
+        } else if (causa.contains("value too long")) {
+            manejarDatosInvalidos(new DatosInvalidosException("formulario", "Uno de los campos supera el largo permitido."), ctx);
+        } else {
+            responderError(ctx, 500, "Error interno", null,
+                    "Ocurrió un error inesperado. Intente nuevamente.", "Error interno del servidor.");
+        }
+    }
+
+    private static String mensajesEncadenados(Throwable t) {
+        StringBuilder sb = new StringBuilder();
+        for (Throwable c = t; c != null; c = c.getCause()) {
+            sb.append(c.getMessage()).append(' ');
+        }
+        return sb.toString();
     }
 
     private Map<String, Object> construirModeloBase(Context ctx, List<Libro> libros, String q) {

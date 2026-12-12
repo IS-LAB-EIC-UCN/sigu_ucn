@@ -20,7 +20,7 @@ class BibliotecaIntegrationTest {
     private static MultaService multaService;
     private static LectorService lectorService;
 
-    private static CategoriaRepository categoriaRepository;
+    private static CategoriaLibroRepository categoriaRepository;
     private static AutorRepository autorRepository;
     private static EjemplarRepository ejemplarRepository;
     private static PrestamoRepository prestamoRepository;
@@ -30,7 +30,7 @@ class BibliotecaIntegrationTest {
 
     @BeforeAll
     static void init() {
-        categoriaRepository = new CategoriaRepositoryImpl();
+        categoriaRepository = new CategoriaLibroRepositoryImpl();
         autorRepository = new AutorRepositoryImpl();
         ejemplarRepository = new EjemplarRepositoryImpl();
         prestamoRepository = new PrestamoRepositoryImpl();
@@ -59,7 +59,7 @@ class BibliotecaIntegrationTest {
         assertNotNull(lector.getId());
         assertEquals(EstadoLector.HABILITADO, lector.getEstado());
 
-        Categoria cat = catalogoService.registrarCategoria("Sistemas Distribuidos");
+        CategoriaLibro cat = catalogoService.registrarCategoria("Sistemas Distribuidos");
         assertNotNull(cat.getId());
 
         Autor autor = catalogoService.registrarAutor("Andrew Tanenbaum");

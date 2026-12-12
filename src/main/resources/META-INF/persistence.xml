@@ -18,7 +18,7 @@
         <!-- Entidades Grupo 2: Módulo de Biblioteca -->
         <class>cl.ucn.app.model.Bibliotecario</class>
         <class>cl.ucn.app.model.Lector</class>
-        <class>cl.ucn.app.model.Categoria</class>
+        <class>cl.ucn.app.model.CategoriaLibro</class>
         <class>cl.ucn.app.model.Autor</class>
         <class>cl.ucn.app.model.Libro</class>
         <class>cl.ucn.app.model.Ejemplar</class>

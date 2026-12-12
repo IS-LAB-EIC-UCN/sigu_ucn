@@ -39,7 +39,7 @@ public class LectorRepositoryImpl implements LectorRepository {
     public Optional<Lector> findByCorreo(String correo) {
         EntityManager em = JPAUtil.getEntityManager();
         try {
-            TypedQuery<Lector> q = em.createQuery("SELECT l FROM Lector l WHERE l.correo = :correo", Lector.class);
+            TypedQuery<Lector> q = em.createQuery("SELECT l FROM Lector l WHERE LOWER(l.correo) = LOWER(:correo)", Lector.class);
             q.setParameter("correo", correo);
             return Optional.of(q.getSingleResult());
         } catch (NoResultException e) {

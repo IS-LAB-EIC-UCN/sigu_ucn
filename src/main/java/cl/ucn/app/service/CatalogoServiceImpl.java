@@ -11,13 +11,16 @@ import java.util.Optional;
 
 public class CatalogoServiceImpl implements CatalogoService {
 
+    private static final int MAX_EJEMPLARES_POR_ALTA = 50;
+    private static final int ANIO_MINIMO = 1450;
+
     private final LibroRepository libroRepository;
     private final EjemplarRepository ejemplarRepository;
-    private final CategoriaRepository categoriaRepository;
+    private final CategoriaLibroRepository categoriaRepository;
     private final AutorRepository autorRepository;
 
     public CatalogoServiceImpl(LibroRepository libroRepository, EjemplarRepository ejemplarRepository,
-                               CategoriaRepository categoriaRepository, AutorRepository autorRepository) {
+                               CategoriaLibroRepository categoriaRepository, AutorRepository autorRepository) {
         this.libroRepository = libroRepository;
         this.ejemplarRepository = ejemplarRepository;
         this.categoriaRepository = categoriaRepository;
@@ -40,7 +43,9 @@ public class CatalogoServiceImpl implements CatalogoService {
                                              int cantidadEjemplares, String ubicacion) {
         return JPAUtil.runInTransaction(() -> {
             validarDatosNuevoLibro(isbn, titulo, categoriaId, autoresIds, cantidadEjemplares);
-            Categoria categoria = obtenerCategoriaObligatoria(categoriaId);
+            validarEditorialYAnio(editorial, anio);
+            validarLargoMaximo(ubicacion, 100, "ubicacion");
+            CategoriaLibro categoria = obtenerCategoriaObligatoria(categoriaId);
             List<Autor> autores = resolverAutoresObligatorios(autoresIds);
 
             String isbnNormalizado = IsbnValidator.normalizar(isbn);
@@ -57,9 +62,10 @@ public class CatalogoServiceImpl implements CatalogoService {
                              Long categoriaId, List<Long> autoresIds) {
         return JPAUtil.runInTransaction(() -> {
             validarDatosEdicionLibro(titulo, categoriaId, autoresIds);
+            validarEditorialYAnio(editorial, anio);
             Libro libro = libroRepository.findById(libroId)
                     .orElseThrow(() -> new DatosInvalidosException("libroId", "Libro no encontrado."));
-            Categoria categoria = obtenerCategoriaObligatoria(categoriaId);
+            CategoriaLibro categoria = obtenerCategoriaObligatoria(categoriaId);
             List<Autor> autores = resolverAutoresObligatorios(autoresIds);
 
             libro.setTitulo(titulo.trim());
@@ -79,6 +85,8 @@ public class CatalogoServiceImpl implements CatalogoService {
                 throw new DatosInvalidosException("codigoInventario", "El código de inventario es obligatorio.");
             }
             String codigoLimpio = codigoInventario.trim();
+            validarLargoMaximo(codigoLimpio, 50, "codigoInventario");
+            validarLargoMaximo(ubicacion, 100, "ubicacion");
             if (ejemplarRepository.findByCodigoInventario(codigoLimpio).isPresent()) {
                 throw new ReglaNegocioException("RN-10", "Ya existe un ejemplar con ese código de inventario.");
             }
@@ -131,25 +139,27 @@ public class CatalogoServiceImpl implements CatalogoService {
     }
 
     @Override
-    public List<Categoria> listarCategorias() {
+    public List<CategoriaLibro> listarCategorias() {
         return categoriaRepository.findAll();
     }
 
     @Override
-    public Categoria registrarCategoria(String nombre) {
+    public CategoriaLibro registrarCategoria(String nombre) {
         String limpio = validarNombreObligatorio(nombre, "nombre", "El nombre de la categoría es obligatorio.");
+        validarLargoMaximo(limpio, 100, "nombre");
         if (categoriaRepository.findByNombre(limpio).isPresent()) {
             throw new ReglaNegocioException("RN-10", "Ya existe una categoría con ese nombre.");
         }
-        return categoriaRepository.save(new Categoria(limpio));
+        return categoriaRepository.save(new CategoriaLibro(limpio));
     }
 
     @Override
-    public Categoria editarCategoria(Long categoriaId, String nuevoNombre) {
+    public CategoriaLibro editarCategoria(Long categoriaId, String nuevoNombre) {
         return JPAUtil.runInTransaction(() -> {
             String limpio = validarNombreObligatorio(nuevoNombre, "nombre", "El nombre de la categoría es obligatorio.");
-            Categoria categoria = obtenerCategoriaObligatoria(categoriaId);
-            Optional<Categoria> existente = categoriaRepository.findByNombre(limpio);
+            validarLargoMaximo(limpio, 100, "nombre");
+            CategoriaLibro categoria = obtenerCategoriaObligatoria(categoriaId);
+            Optional<CategoriaLibro> existente = categoriaRepository.findByNombre(limpio);
             if (existente.isPresent() && !existente.get().getId().equals(categoriaId)) {
                 throw new ReglaNegocioException("RN-10", "Ya existe otra categoría con ese nombre.");
             }
@@ -167,6 +177,7 @@ public class CatalogoServiceImpl implements CatalogoService {
     @Override
     public Autor registrarAutor(String nombre) {
         String limpio = validarNombreObligatorio(nombre, "nombre", "El nombre del autor es obligatorio.");
+        validarLargoMaximo(limpio, 150, "nombre");
         if (autorRepository.findByNombre(limpio).isPresent()) {
             throw new ReglaNegocioException("RN-10", "Ya existe un autor con ese nombre.");
         }
@@ -177,6 +188,7 @@ public class CatalogoServiceImpl implements CatalogoService {
     public Autor editarAutor(Long autorId, String nuevoNombre) {
         return JPAUtil.runInTransaction(() -> {
             String limpio = validarNombreObligatorio(nuevoNombre, "nombre", "El nombre del autor es obligatorio.");
+            validarLargoMaximo(limpio, 150, "nombre");
             Autor autor = autorRepository.findById(autorId)
                     .orElseThrow(() -> new DatosInvalidosException("autorId", "Autor no encontrado."));
             Optional<Autor> existente = autorRepository.findByNombre(limpio);
@@ -194,8 +206,9 @@ public class CatalogoServiceImpl implements CatalogoService {
         if (!IsbnValidator.esValido(isbn)) {
             throw new DatosInvalidosException("isbn", "El ISBN no tiene un formato válido (10 o 13 dígitos).");
         }
-        if (cantidadEjemplares <= 0) {
-            throw new DatosInvalidosException("cantidadEjemplares", "Debe registrar al menos 1 ejemplar.");
+        if (cantidadEjemplares <= 0 || cantidadEjemplares > MAX_EJEMPLARES_POR_ALTA) {
+            throw new DatosInvalidosException("cantidadEjemplares",
+                    "La cantidad de ejemplares debe estar entre 1 y " + MAX_EJEMPLARES_POR_ALTA + ".");
         }
         validarDatosEdicionLibro(titulo, categoriaId, autoresIds);
         if (libroRepository.findByIsbn(IsbnValidator.normalizar(isbn)).isPresent()) {
@@ -207,6 +220,7 @@ public class CatalogoServiceImpl implements CatalogoService {
         if (titulo == null || titulo.trim().isBlank()) {
             throw new DatosInvalidosException("titulo", "El título del libro es obligatorio.");
         }
+        validarLargoMaximo(titulo, 200, "titulo");
         if (autoresIds == null || autoresIds.isEmpty()) {
             throw new ReglaNegocioException("RN-11", "Todo libro debe tener al menos un autor.");
         }
@@ -215,7 +229,7 @@ public class CatalogoServiceImpl implements CatalogoService {
         }
     }
 
-    private Categoria obtenerCategoriaObligatoria(Long categoriaId) {
+    private CategoriaLibro obtenerCategoriaObligatoria(Long categoriaId) {
         return categoriaRepository.findById(categoriaId)
                 .orElseThrow(() -> new DatosInvalidosException("categoriaId", "Categoría no encontrada."));
     }
@@ -250,5 +264,19 @@ public class CatalogoServiceImpl implements CatalogoService {
             throw new DatosInvalidosException(campo, mensaje);
         }
         return nombre.trim();
+    }
+
+    private void validarEditorialYAnio(String editorial, int anio) {
+        validarLargoMaximo(editorial, 100, "editorial");
+        int maximo = java.time.Year.now().getValue() + 1;
+        if (anio < ANIO_MINIMO || anio > maximo) {
+            throw new DatosInvalidosException("anio", "El año debe estar entre " + ANIO_MINIMO + " y " + maximo + ".");
+        }
+    }
+
+    private void validarLargoMaximo(String valor, int maximo, String campo) {
+        if (valor != null && valor.trim().length() > maximo) {
+            throw new DatosInvalidosException(campo, "El campo " + campo + " no puede superar " + maximo + " caracteres.");
+        }
     }
 }

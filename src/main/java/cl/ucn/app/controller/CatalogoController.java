@@ -58,10 +58,10 @@ public class CatalogoController {
         String isbn = ctx.formParam("isbn");
         String titulo = ctx.formParam("titulo");
         String editorial = ctx.formParam("editorial");
-        int anio = BibliotecaAuthHelper.parsearLongObligatorio(ctx.formParam("anio"), "anio").intValue();
+        int anio = BibliotecaAuthHelper.parsearIntObligatorio(ctx.formParam("anio"), "anio");
         Long categoriaId = BibliotecaAuthHelper.parsearLongObligatorio(ctx.formParam("categoriaId"), "categoriaId");
         List<Long> autoresIds = parsearAutoresIds(ctx);
-        int cantidad = BibliotecaAuthHelper.parsearLongObligatorio(ctx.formParam("cantidad"), "cantidad").intValue();
+        int cantidad = BibliotecaAuthHelper.parsearIntObligatorio(ctx.formParam("cantidad"), "cantidad");
         String ubicacion = ctx.formParam("ubicacion");
 
         catalogoService.registrarLibroConEjemplares(
@@ -75,7 +75,7 @@ public class CatalogoController {
         Long libroId = BibliotecaAuthHelper.parsearLongObligatorio(ctx.pathParam("id"), "libroId");
         String titulo = ctx.formParam("titulo");
         String editorial = ctx.formParam("editorial");
-        int anio = BibliotecaAuthHelper.parsearLongObligatorio(ctx.formParam("anio"), "anio").intValue();
+        int anio = BibliotecaAuthHelper.parsearIntObligatorio(ctx.formParam("anio"), "anio");
         Long categoriaId = BibliotecaAuthHelper.parsearLongObligatorio(ctx.formParam("categoriaId"), "categoriaId");
         List<Long> autoresIds = parsearAutoresIds(ctx);
 

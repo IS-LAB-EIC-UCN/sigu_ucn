@@ -26,7 +26,7 @@ public class Libro {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "categoria_id", nullable = false)
-    private Categoria categoria;
+    private CategoriaLibro categoria;
 
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
@@ -42,7 +42,7 @@ public class Libro {
     public Libro() {
     }
 
-    public Libro(String isbn, String titulo, String editorial, Integer anioPublicacion, Categoria categoria) {
+    public Libro(String isbn, String titulo, String editorial, Integer anioPublicacion, CategoriaLibro categoria) {
         this.isbn = isbn;
         this.titulo = titulo;
         this.editorial = editorial;
@@ -90,11 +90,11 @@ public class Libro {
         this.anioPublicacion = anioPublicacion;
     }
 
-    public Categoria getCategoria() {
+    public CategoriaLibro getCategoria() {
         return categoria;
     }
 
-    public void setCategoria(Categoria categoria) {
+    public void setCategoria(CategoriaLibro categoria) {
         this.categoria = categoria;
     }
 
@@ -117,6 +117,10 @@ public class Libro {
     public void agregarEjemplar(Ejemplar ejemplar) {
         ejemplares.add(ejemplar);
         ejemplar.setLibro(this);
+    }
+
+    public boolean tieneAutor(Long autorId) {
+        return autores != null && autores.stream().anyMatch(a -> a.getId().equals(autorId));
     }
 
     public int contarDisponibles() {

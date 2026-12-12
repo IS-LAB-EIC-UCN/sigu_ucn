@@ -4,6 +4,7 @@ import cl.ucn.app.config.JPAUtil;
 import cl.ucn.app.model.Ejemplar;
 import cl.ucn.app.model.EstadoEjemplar;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import jakarta.persistence.NoResultException;
 import jakarta.persistence.TypedQuery;
 
@@ -62,6 +63,14 @@ public class EjemplarRepositoryImpl implements EjemplarRepository {
         } finally {
             if (!JPAUtil.isManagedTransaction()) em.close();
         }
+    }
+
+    @Override
+    public void bloquearParaActualizar(Ejemplar ejemplar) {
+        if (!JPAUtil.isManagedTransaction()) {
+            throw new IllegalStateException("bloquearParaActualizar requiere una transacción activa");
+        }
+        JPAUtil.getEntityManager().refresh(ejemplar, LockModeType.PESSIMISTIC_WRITE);
     }
 
     @Override

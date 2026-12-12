@@ -5,6 +5,7 @@ import cl.ucn.app.controller.CatalogoController;
 import cl.ucn.app.repository.*;
 import cl.ucn.app.service.*;
 import io.javalin.config.JavalinConfig;
+import jakarta.persistence.PersistenceException;
 
 /**
  * Punto de ensamblaje (Composition Root) y registro de rutas del módulo Biblioteca.
@@ -23,7 +24,7 @@ public final class BibliotecaRoutes {
         PoliticaMulta politicaMulta = new PoliticaMultaFija();
         CatalogoService catalogoService = new CatalogoServiceImpl(
                 new LibroRepositoryImpl(), ejemplarRepository,
-                new CategoriaRepositoryImpl(), new AutorRepositoryImpl()
+                new CategoriaLibroRepositoryImpl(), new AutorRepositoryImpl()
         );
         MultaService multaService = new MultaServiceImpl(
                 multaRepository, lectorRepository, prestamoRepository, politicaMulta
@@ -69,5 +70,6 @@ public final class BibliotecaRoutes {
         config.routes.exception(ReglaNegocioException.class, controller::manejarReglaNegocio);
         config.routes.exception(DatosInvalidosException.class, controller::manejarDatosInvalidos);
         config.routes.exception(AccesoDenegadoException.class, controller::manejarAccesoDenegado);
+        config.routes.exception(PersistenceException.class, controller::manejarErrorPersistencia);
     }
 }

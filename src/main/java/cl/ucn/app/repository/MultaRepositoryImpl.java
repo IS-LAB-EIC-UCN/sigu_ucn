@@ -4,6 +4,7 @@ import cl.ucn.app.config.JPAUtil;
 import cl.ucn.app.model.EstadoMulta;
 import cl.ucn.app.model.Multa;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import jakarta.persistence.NoResultException;
 import jakarta.persistence.TypedQuery;
 
@@ -74,6 +75,14 @@ public class MultaRepositoryImpl implements MultaRepository {
         } finally {
             if (!JPAUtil.isManagedTransaction()) em.close();
         }
+    }
+
+    @Override
+    public void bloquearParaActualizar(Multa multa) {
+        if (!JPAUtil.isManagedTransaction()) {
+            throw new IllegalStateException("bloquearParaActualizar requiere una transacción activa");
+        }
+        JPAUtil.getEntityManager().refresh(multa, LockModeType.PESSIMISTIC_WRITE);
     }
 
     @Override

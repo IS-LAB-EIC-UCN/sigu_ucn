@@ -1,7 +1,7 @@
 package cl.ucn.app.service;
 
 import cl.ucn.app.model.Autor;
-import cl.ucn.app.model.Categoria;
+import cl.ucn.app.model.CategoriaLibro;
 import cl.ucn.app.model.Ejemplar;
 import cl.ucn.app.model.Libro;
 
@@ -23,9 +23,9 @@ public interface CatalogoService {
     Ejemplar reintegrarEjemplarDisponible(Long ejemplarId);
     Ejemplar darDeBajaEjemplar(Long ejemplarId);
 
-    List<Categoria> listarCategorias();
-    Categoria registrarCategoria(String nombre);
-    Categoria editarCategoria(Long categoriaId, String nuevoNombre);
+    List<CategoriaLibro> listarCategorias();
+    CategoriaLibro registrarCategoria(String nombre);
+    CategoriaLibro editarCategoria(Long categoriaId, String nuevoNombre);
 
     List<Autor> listarAutores();
     Autor registrarAutor(String nombre);

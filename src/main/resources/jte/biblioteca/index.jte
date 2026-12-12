@@ -3,7 +3,7 @@
 @import cl.ucn.app.model.Lector
 @import cl.ucn.app.model.Prestamo
 @import cl.ucn.app.model.Multa
-@import cl.ucn.app.model.Categoria
+@import cl.ucn.app.model.CategoriaLibro
 @import cl.ucn.app.model.Autor
 @import java.time.LocalDate
 @import java.util.List
@@ -20,7 +20,7 @@
 @param List<Multa> multasPendientes = null
 @param long totalAdeudado = 0L
 @param LocalDate hoy = LocalDate.now()
-@param List<Categoria> categorias = Collections.emptyList()
+@param List<CategoriaLibro> categorias = Collections.emptyList()
 @param List<Autor> autores = Collections.emptyList()
 @param List<Lector> lectoresRegistrados = Collections.emptyList()
 @param String mensajeExito = null
@@ -139,7 +139,7 @@ content = @`
                             <label>Categoría y Autor:</label>
                             <div style="display: flex; gap: 8px;">
                                 <select name="categoriaId" style="flex: 1; padding: 8px; border: 1px solid #c9d2df; border-radius: 8px;" required>
-                                    @for(Categoria c : categorias)
+                                    @for(CategoriaLibro c : categorias)
                                         <option value="${c.getId()}">${c.getNombre()}</option>
                                     @endfor
                                 </select>
@@ -274,7 +274,7 @@ content = @`
                                     @elseif(!esBibliotecario && lector != null && !lector.estaHabilitado())
                                         <span class="badge badge-danger">Bloqueado por multas</span>
                                     @elseif(esBibliotecario)
-                                        <a class="btn-sm" href="/biblioteca/catalogo?q=${libro.getTitulo()}">Administrar</a>
+                                        <a class="btn-sm" href="/biblioteca/catalogo?q=${java.net.URLEncoder.encode(libro.getTitulo(), java.nio.charset.StandardCharsets.UTF_8)}">Administrar</a>
                                     @else
                                         <span style="color: #888; font-size: 0.85rem;">Sin disponibles</span>
                                     @endif

@@ -40,7 +40,10 @@ public class LectorServiceImpl implements LectorService {
         if (nombre == null || nombre.trim().isBlank()) {
             throw new DatosInvalidosException("nombre", "El nombre es obligatorio.");
         }
-        if (correo == null || correo.trim().isBlank() || !correo.contains("@")) {
+        if (nombre.trim().length() > 100) {
+            throw new DatosInvalidosException("nombre", "El nombre no puede superar 100 caracteres.");
+        }
+        if (correo == null || !correo.trim().matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$") || correo.trim().length() > 120) {
             throw new DatosInvalidosException("correo", "El correo ingresado no es válido.");
         }
         if (tipo == null) {
