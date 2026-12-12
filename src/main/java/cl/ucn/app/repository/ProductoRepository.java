@@ -20,4 +20,14 @@ public interface ProductoRepository {
     void guardar(Producto producto);
 
     List<Insumo> listarInsumos();
+
+    /**
+     * Registra el stock inicial de un insumo de forma atomica (bloqueando la fila)
+     */
+    Insumo registrarStockInicial(Long insumoId, int cantidad);
+
+    /**
+     * Actualiza el stock minimo de un insumo
+     */
+    Insumo actualizarStockMinimo(Long insumoId, int stockMinimo);
 }

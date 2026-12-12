@@ -113,4 +113,14 @@ public class InventarioService {
         }
         return valor.trim();
     }
+
+    /**
+     * BL07: el administrador define el stock minimo de un insumo.
+     */
+    public Insumo definirStockMinimo(Long insumoId, Integer stockMinimo) {
+        if (stockMinimo == null || stockMinimo < 0) {
+            throw new ReglaNegocioException("El stock minimo debe ser un numero mayor o igual a cero");
+        }
+        return productoRepository.actualizarStockMinimo(insumoId,stockMinimo);
+    }
 }

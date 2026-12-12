@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 /**
- * Pruebas unitarias de CU03 - Solicitar préstamo y CU04 - Registrar devolución (Grupo 5).
+ * Pruebas unitarias de CU03 - Solicitar préstamo y CU04 - Registrar devolución.
  * El repositorio se simula con Mockito: no se necesita base de datos.
  */
 @ExtendWith(MockitoExtension.class)

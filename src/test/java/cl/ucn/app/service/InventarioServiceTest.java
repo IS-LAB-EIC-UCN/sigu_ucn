@@ -27,7 +27,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 /**
- * Pruebas unitarias del CU01 - Registrar producto (Grupo 5).
+ * Pruebas unitarias del CU01 - Registrar producto .
  * Los repositorios se simulan con Mockito: no se necesita base de datos.
  */
 @ExtendWith(MockitoExtension.class)

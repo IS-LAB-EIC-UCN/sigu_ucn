@@ -21,6 +21,7 @@
         <class>cl.ucn.app.model.Equipo</class>
         <class>cl.ucn.app.model.Insumo</class>
         <class>cl.ucn.app.model.Prestamo</class>
+        <class>cl.ucn.app.model.MovimientoInventario</class>
 
         <properties>
             <property name="jakarta.persistence.jdbc.driver" value="org.postgresql.Driver"/>

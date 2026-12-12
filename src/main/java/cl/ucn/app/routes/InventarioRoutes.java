@@ -13,6 +13,10 @@ import cl.ucn.app.controller.PrestamoController;
 import cl.ucn.app.repository.JpaPrestamoRepository;
 import cl.ucn.app.repository.PrestamoRepository;
 import cl.ucn.app.service.PrestamoService;
+import cl.ucn.app.controller.StockController;
+import cl.ucn.app.repository.JpaMovimientoInventarioRepository;
+import cl.ucn.app.repository.MovimientoInventarioRepository;
+import cl.ucn.app.service.StockService;
 
 import static cl.ucn.app.controller.ControlAcceso.requiere;
 import static cl.ucn.app.util.RolesInventario.SOLO_ADMIN;
@@ -62,5 +66,20 @@ public final class InventarioRoutes {
         // CU04 - Registrar devolución (administrador / encargado)
         config.routes.get("/inventario/devoluciones", requiere(GESTION, prestamos::listaDevoluciones));
         config.routes.post("/inventario/devoluciones", requiere(GESTION, prestamos::registrarDevolucion));
+
+        // Persistencia y negocio de stock
+        MovimientoInventarioRepository movimientoRepository = new JpaMovimientoInventarioRepository();
+        StockService stockService = new StockService(productoRepository, movimientoRepository);
+        StockController stock = new StockController(stockService, inventarioService);
+
+        // CU02 - Gestionar stock (administrador / encargado; stock mínimo solo administrador)
+        config.routes.get("/inventario/stock", requiere(GESTION, stock::vista));
+        config.routes.post("/inventario/stock/{id}/inicial", requiere(GESTION, stock::registrarStockInicial));
+        config.routes.post("/inventario/stock/{id}/entrada", requiere(GESTION, stock::registrarEntrada));
+        config.routes.post("/inventario/stock/{id}/salida", requiere(GESTION, stock::registrarSalida));
+        config.routes.post("/inventario/stock/{id}/minimo", requiere(SOLO_ADMIN, stock::definirStockMinimo));
+
+        // CU07 - Movimientos de inventario (administrador / encargado)
+        config.routes.get("/inventario/movimientos", requiere(GESTION, stock::movimientos));
     }
 }

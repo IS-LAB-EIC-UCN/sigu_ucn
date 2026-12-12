@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 /**
- * Pruebas unitarias del CU05 - Consultar inventario (Grupo 5).
+ * Pruebas unitarias del CU05 - Consultar inventario .
  */
 @ExtendWith(MockitoExtension.class)
 class ConsultarInventarioTest {

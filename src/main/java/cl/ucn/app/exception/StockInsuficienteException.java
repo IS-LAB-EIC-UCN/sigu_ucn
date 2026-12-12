@@ -7,7 +7,7 @@ package cl.ucn.app.exception;
 public class StockInsuficienteException extends ReglaNegocioException {
 
     public StockInsuficienteException(String codigo, int disponible, int solicitado) {
-        super("Stock insuficiente para " + codigo + ": disponible"+ disponible
+        super("Stock insuficiente para " + codigo + ": disponible" + disponible
                 + ", solicitado" + solicitado + ".");
     }
 }
