@@ -12,5 +12,6 @@ BEGIN;
 \i /migrations/G4_06_categoriasTicket.sql
 \i /migrations/G4_07_prioridadTicket.sql
 \i /migrations/G4_08_comentariosTicket.sql
+\i /migrations/G4_09_rutUsuario.sql
 
 COMMIT;

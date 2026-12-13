@@ -36,6 +36,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const btnActualizarComentarios = document.getElementById("btnActualizarComentarios");
     const btnAgregarComentario = document.getElementById("btnAgregarComentario");
     const mensajeComentario = document.getElementById("mensajeComentario");
+    const formUsuario = document.getElementById("formUsuario");
+    const mensajeUsuario = document.getElementById("mensajeUsuario");
     let ticketsParaComentarios = [];
     let versionComentarios = 0;
     let versionTicketsComentarios = 0;
@@ -266,6 +268,21 @@ document.addEventListener("DOMContentLoaded", () => {
     btnActualizarComentarios?.addEventListener("click", () => {
         mensajeComentario.textContent = "";
         cargarTicketsParaComentarios();
+    });
+
+
+    formUsuario?.addEventListener("submit", async evento => {
+        evento.preventDefault();
+        const datos = Object.fromEntries(new FormData(formUsuario).entries());
+        delete datos.csrfToken;
+        try {
+            const resultado = await peticion("/api/soporte/usuarios", {
+                method: "POST", headers: {"Content-Type": "application/json", "X-CSRF-Token": csrf},
+                body: JSON.stringify(datos)
+            });
+            informar(mensajeUsuario, resultado.mensaje);
+            formUsuario.reset();
+        } catch (error) { informar(mensajeUsuario, error.message, true); }
     });
 
     btnAgregarComentario?.addEventListener("click", async () => {

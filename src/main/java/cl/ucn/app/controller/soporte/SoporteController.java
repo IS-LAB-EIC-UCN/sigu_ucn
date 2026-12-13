@@ -4,6 +4,7 @@ import cl.ucn.app.model.soporte.TecnicoDisponible;
 import cl.ucn.app.model.soporte.Ticket;
 import cl.ucn.app.model.soporte.PrioridadTicket;
 import cl.ucn.app.service.soporte.TicketService;
+import cl.ucn.app.service.UsuarioService;
 import io.javalin.http.Context;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,13 +17,19 @@ import java.util.UUID;
 public class SoporteController {
     private static final Logger LOG = LoggerFactory.getLogger(SoporteController.class);
     private final TicketService ticketService;
+    private final UsuarioService usuarioService;
 
     public SoporteController() {
-        this(new TicketService());
+        this(new TicketService(), new UsuarioService());
     }
 
     SoporteController(TicketService ticketService) {
+        this(ticketService, new UsuarioService());
+    }
+
+    SoporteController(TicketService ticketService, UsuarioService usuarioService) {
         this.ticketService = Objects.requireNonNull(ticketService);
+        this.usuarioService = Objects.requireNonNull(usuarioService);
     }
 
     public void mostrarInicio(Context ctx) {Long usuarioId = ctx.sessionAttribute("usuarioId"); String nombre = ctx.sessionAttribute("usuarioNombre");
@@ -219,6 +226,21 @@ public class SoporteController {
             ));
         });
     }
+
+    public void registrarUsuario(Context ctx) {
+        if (!validarSesion(ctx) || !validarCsrf(ctx, ctx.header("X-CSRF-Token"))) return;
+        ejecutar(ctx, () -> {
+            UsuarioRequest solicitud = leerCuerpo(ctx, UsuarioRequest.class);
+            var usuario = usuarioService.registrar(ctx.sessionAttribute("usuarioId"), solicitud.rut(),
+                    solicitud.nombre(), solicitud.correo(), solicitud.password(), solicitud.rol());
+            ctx.status(201).json(Map.of("exito", true, "mensaje", "Usuario registrado correctamente.",
+                    "datos", Map.of("id", usuario.getId(), "rut", usuario.getRut(),
+                            "nombre", usuario.getNombre(), "correo", usuario.getCorreo(),
+                            "rol", usuario.getRol().getNombre())));
+        });
+    }
+
+    record UsuarioRequest(String rut, String nombre, String correo, String password, String rol) {}
 
     record ComentarioRequest(String contenido) {}
 

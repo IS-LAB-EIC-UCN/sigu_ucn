@@ -13,6 +13,9 @@ public class Usuario {
     @Column(nullable = false, length = 100)
     private String nombre;
 
+    @Column(unique = true, length = 20)
+    private String rut;
+
     @Column(nullable = false, unique = true, length = 120)
     private String correo;
 
@@ -45,6 +48,8 @@ public class Usuario {
         return nombre;
     }
 
+    public String getRut() { return rut; }
+
     public String getCorreo() {
         return correo;
     }
@@ -64,6 +69,8 @@ public class Usuario {
     public void setNombre(String nombre) {
         this.nombre = nombre;
     }
+
+    public void setRut(String rut) { this.rut = rut; }
 
     public void setCorreo(String correo) {
         this.correo = correo;

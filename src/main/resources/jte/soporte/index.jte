@@ -52,6 +52,23 @@
                 </div>
             </div>
 
+
+            @if(esAdmin)
+            <div class="info-card" style="margin-top:24px;">
+                <h2>Registrar usuario (HU06)</h2>
+                <form id="formUsuario">
+                    <input type="hidden" name="csrfToken" value="${csrfToken}">
+                    <label>RUT <input name="rut" placeholder="12345678-9" required></label>
+                    <label>Nombre <input name="nombre" maxlength="100" required></label>
+                    <label>Correo <input name="correo" type="email" maxlength="120" required></label>
+                    <label>Contraseña <input name="password" type="password" maxlength="255" required></label>
+                    <label>Rol <select name="rol" required><option value="">Seleccione</option><option>ESTUDIANTE</option><option>DOCENTE</option><option>FUNCIONARIO</option><option>TECNICO</option><option>ADMIN</option></select></label>
+                    <button type="submit" class="primary-btn" style="background:#1f3b73;color:white;">Registrar usuario</button>
+                    <p id="mensajeUsuario" role="status" aria-live="polite"></p>
+                </form>
+            </div>
+            @endif
+
             <div class="info-card" style="margin-top:24px;">
                 <h2>Comentarios del ticket (HU04)</h2>
                 <p>Consulte y comente sus tickets propios o los que tenga asignados. Los tickets cerrados son de solo lectura.</p>

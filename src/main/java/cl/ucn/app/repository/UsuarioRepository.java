@@ -2,6 +2,7 @@ package cl.ucn.app.repository;
 
 import cl.ucn.app.config.JPAUtil;
 import cl.ucn.app.model.Usuario;
+import cl.ucn.app.model.Rol;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.NoResultException;
 import jakarta.persistence.TypedQuery;
@@ -9,6 +10,22 @@ import jakarta.persistence.TypedQuery;
 import java.util.List;
 
 public class UsuarioRepository {
+
+    public boolean existsByRutOrCorreo(String rut, String correo) {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            return em.createQuery("SELECT COUNT(u) FROM Usuario u WHERE u.rut = :rut OR LOWER(u.correo) = LOWER(:correo)", Long.class)
+                    .setParameter("rut", rut).setParameter("correo", correo).getSingleResult() > 0;
+        } finally { em.close(); }
+    }
+
+    public Rol findRoleByName(String nombre) {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            return em.createQuery("SELECT r FROM Rol r WHERE r.nombre = :nombre", Rol.class)
+                    .setParameter("nombre", nombre).getResultStream().findFirst().orElse(null);
+        } finally { em.close(); }
+    }
 
     public Usuario findByCorreo(String correo) {
         EntityManager em = JPAUtil.getEntityManager();
