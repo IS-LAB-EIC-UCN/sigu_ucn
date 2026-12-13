@@ -3,7 +3,9 @@ package cl.ucn.app.service;
 import cl.ucn.app.model.EstadoReserva;
 import cl.ucn.app.model.Reserva;
 import cl.ucn.app.model.Usuario;
+import cl.ucn.app.repository.EspacioRepository;
 import cl.ucn.app.repository.ReservaRepository;
+import cl.ucn.app.repository.UsuarioRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -36,11 +38,15 @@ class ReservaServiceTest {
 
     @Mock
     private ReservaRepository reservaRepository;
+    @Mock
+    private UsuarioRepository usuarioRepository;
+    @Mock
+    private EspacioRepository espacioRepository;
     private ReservaService servicio;
 
     @BeforeEach
     void preparar() {
-        servicio = new ReservaService(reservaRepository, Clock.systemDefaultZone());
+        servicio = new ReservaService(reservaRepository, Clock.systemDefaultZone(), usuarioRepository, espacioRepository);
     }
     private Usuario usuarioConId(Long id) {
         return new Usuario() {

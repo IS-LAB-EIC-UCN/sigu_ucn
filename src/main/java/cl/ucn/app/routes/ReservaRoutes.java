@@ -2,9 +2,7 @@ package cl.ucn.app.routes;
 
 import cl.ucn.app.controller.DisponibilidadController;
 import cl.ucn.app.controller.ReservaController;
-import cl.ucn.app.repository.EspacioRepository;
-import cl.ucn.app.repository.ReservaRepository;
-import cl.ucn.app.repository.UsuarioRepository;
+import cl.ucn.app.repository.*;
 import cl.ucn.app.service.DisponibilidadService;
 import cl.ucn.app.service.EspacioService;
 import cl.ucn.app.service.ReservaService;
@@ -18,10 +16,10 @@ public final class ReservaRoutes {
     }
 
     public static void register(JavalinConfig config) {
-        EspacioRepository espacioRepository = new EspacioRepository();
-        ReservaRepository reservaRepository = new ReservaRepository();
+        EspacioRepository espacioRepository = new JpaEspacioRepository();
+        ReservaRepository reservaRepository = new JpaReservaRepository();
         ReservaService reservaService = new ReservaService(
-                reservaRepository, Clock.systemDefaultZone(), new UsuarioRepository(), espacioRepository);
+                reservaRepository, Clock.systemDefaultZone(), new JpaUsuarioRepository(), espacioRepository);
         ReservaController reservaController =
                 new ReservaController(new EspacioService(espacioRepository), reservaService);
         DisponibilidadController disponibilidadController = new DisponibilidadController(
