@@ -53,4 +53,10 @@ public class HistorialTicket {
     public String getAccionRealizada() {return accionRealizada;}
     public EstadoTicket getEstadoAnterior() {return estadoAnterior;}
     public EstadoTicket getEstadoNuevo() {return estadoNuevo;}
+
+    public HistorialDetalle detalle() {
+        return new HistorialDetalle(fechaCambio.toString(), autor.getNombre(), accionRealizada,
+                estadoAnterior == null ? null : estadoAnterior.name(),
+                estadoNuevo == null ? null : estadoNuevo.name());
+    }
 }

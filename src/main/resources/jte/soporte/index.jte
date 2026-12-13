@@ -82,6 +82,8 @@
                         style="background:#1f3b73;color:white;">Actualizar comentarios</button>
                 <p id="estadoComentario"></p>
                 <div id="listaComentarios" aria-live="polite" style="margin:16px 0;"></div>
+                <button id="btnVerHistorial" type="button" class="primary-btn" style="background:#1f3b73;color:white;">Ver historial del ticket</button>
+                <div id="listaHistorial" aria-live="polite" style="margin:16px 0;"></div>
                 <div class="form-group">
                     <label for="contenidoComentario">Nuevo comentario</label>
                     <textarea id="contenidoComentario" rows="4" maxlength="2000" disabled

@@ -24,5 +24,6 @@ public class SoporteRoutes {
         config.routes.get("/api/soporte/tickets/para-comentarios", controller::listarTicketsParaComentarios);
         config.routes.get("/api/soporte/tickets/{id}/comentarios", controller::listarComentarios);
         config.routes.post("/api/soporte/tickets/{id}/comentarios", controller::agregarComentario);
+        config.routes.get("/api/soporte/tickets/{id}/historial", controller::listarHistorial);
     }
 }

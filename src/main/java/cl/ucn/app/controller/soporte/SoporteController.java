@@ -227,6 +227,13 @@ public class SoporteController {
         });
     }
 
+    public void listarHistorial(Context ctx) {
+        if (!validarSesion(ctx)) return;
+        ejecutar(ctx, () -> responderOk(ctx, "Historial del ticket.",
+                ticketService.listarHistorial(leerId(ctx), ctx.sessionAttribute("usuarioId"))));
+    }
+
+
     public void registrarUsuario(Context ctx) {
         if (!validarSesion(ctx) || !validarCsrf(ctx, ctx.header("X-CSRF-Token"))) return;
         ejecutar(ctx, () -> {
@@ -240,9 +247,8 @@ public class SoporteController {
         });
     }
 
-    record UsuarioRequest(String rut, String nombre, String correo, String password, String rol) {}
-
     record ComentarioRequest(String contenido) {}
+    record UsuarioRequest(String rut, String nombre, String correo, String password, String rol) {}
 
     private PrioridadTicket leerPrioridad(String valor) {
         if (valor == null || valor.isBlank()) {

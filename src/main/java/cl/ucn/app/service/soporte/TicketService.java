@@ -48,6 +48,7 @@ public class TicketService {
             throw new IllegalArgumentException("El usuario no existe o se encuentra inactivo.");
         }
 
+
         Ticket ticket = new Ticket(titulo.trim(), descripcion.trim(), usuario);
         return ticketRepository.guardar(ticket);
     }
@@ -160,6 +161,13 @@ public class TicketService {
         validarId(ticketId, "Ticket");
         return ticketRepository.agregarComentario(ticketId, Comentario.validarContenido(contenido), usuarioId);
     }
+
+    public List<HistorialDetalle> listarHistorial(Long ticketId, Long usuarioId) {
+        validarId(usuarioId, "Usuario");
+        validarId(ticketId, "Ticket");
+        return ticketRepository.listarHistorial(ticketId, usuarioId);
+    }
+
 
     private void exigirAdministrador(Long usuarioId) {
         if (!esAdministrador(usuarioId)) {

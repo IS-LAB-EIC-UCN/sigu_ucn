@@ -7,6 +7,8 @@ import cl.ucn.app.model.soporte.PrioridadTicket;
 import cl.ucn.app.model.soporte.RolesSoporte;
 import cl.ucn.app.model.soporte.Comentario;
 import cl.ucn.app.model.soporte.ComentarioDetalle;
+import cl.ucn.app.model.soporte.HistorialTicket;
+import cl.ucn.app.model.soporte.HistorialDetalle;
 import jakarta.persistence.EntityManager;
 import cl.ucn.app.model.Usuario;
 import cl.ucn.app.model.soporte.EstadoTicket;
@@ -207,6 +209,28 @@ public class JpaTicketRepository implements TicketRepository {
             em.close();
         }
     }
+
+    @Override
+    public List<HistorialDetalle> listarHistorial(Long ticketId, Long usuarioId) {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            em.getTransaction().begin();
+            Usuario actor = buscarUsuarioActivo(em, usuarioId);
+            Ticket ticket = buscarTicket(em, ticketId, LockModeType.PESSIMISTIC_READ);
+            ticket.validarAccesoComentarios(actor);
+            List<HistorialDetalle> historial = em.createQuery(
+                            "SELECT h FROM HistorialTicket h JOIN FETCH h.autor WHERE h.ticket.id = :ticketId " +
+                                    "ORDER BY h.fechaCambio ASC, h.id ASC", HistorialTicket.class)
+                    .setParameter("ticketId", ticketId).getResultList().stream()
+                    .map(HistorialTicket::detalle).toList();
+            em.getTransaction().commit();
+            return historial;
+        } catch (RuntimeException e) {
+            revertir(em);
+            throw e;
+        } finally { em.close(); }
+    }
+
 
     private Usuario buscarUsuarioActivo(EntityManager em, Long usuarioId) {
         Usuario actor = em.find(Usuario.class, usuarioId);

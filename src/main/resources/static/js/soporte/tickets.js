@@ -36,6 +36,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const btnActualizarComentarios = document.getElementById("btnActualizarComentarios");
     const btnAgregarComentario = document.getElementById("btnAgregarComentario");
     const mensajeComentario = document.getElementById("mensajeComentario");
+    const btnVerHistorial = document.getElementById("btnVerHistorial");
+    const listaHistorial = document.getElementById("listaHistorial");
     const formUsuario = document.getElementById("formUsuario");
     const mensajeUsuario = document.getElementById("mensajeUsuario");
     let ticketsParaComentarios = [];
@@ -268,6 +270,21 @@ document.addEventListener("DOMContentLoaded", () => {
     btnActualizarComentarios?.addEventListener("click", () => {
         mensajeComentario.textContent = "";
         cargarTicketsParaComentarios();
+    });
+
+    btnVerHistorial?.addEventListener("click", async () => {
+        const id = ticketComentario.value;
+        listaHistorial.replaceChildren();
+        if (!id) return informar(mensajeComentario, "Seleccione un ticket para consultar su historial.", true);
+        try {
+            const resultado = await peticion(`/api/soporte/tickets/${id}/historial`);
+            if (!resultado.datos.length) return listaHistorial.textContent = "Este ticket todavía no tiene historial.";
+            resultado.datos.forEach(cambio => {
+                const item = document.createElement("p");
+                item.textContent = `${new Date(cambio.fecha).toLocaleString("es-CL")} — ${cambio.autor}: ${cambio.accion}`;
+                listaHistorial.append(item);
+            });
+        } catch (error) { informar(mensajeComentario, error.message, true); }
     });
 
 
