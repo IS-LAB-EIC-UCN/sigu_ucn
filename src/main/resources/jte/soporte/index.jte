@@ -17,7 +17,7 @@
             </p>
 
             <div class="card-grid">
-                @if(!esAdmin && !esTecnico)
+                @if(!esTecnico)
                 <div class="info-card">
                     <h3>Crear nuevo ticket</h3>
 
@@ -47,7 +47,7 @@
                 @else
                 <div class="info-card">
                     <h3>Crear nuevo ticket</h3>
-                    <p>Solo los usuarios solicitantes pueden registrar tickets.</p>
+                    <p>Los técnicos no pueden crear tickets.</p>
                 </div>
                 @endif
                 <div class="info-card">

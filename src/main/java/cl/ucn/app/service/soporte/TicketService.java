@@ -48,8 +48,8 @@ public class TicketService {
             throw new IllegalArgumentException("El usuario no existe o se encuentra inactivo.");
         }
 
-        if (RolesSoporte.esAdministrador(usuario) || RolesSoporte.esTecnico(usuario)) {
-            throw new SecurityException("Solo los solicitantes pueden crear tickets.");
+        if (RolesSoporte.esTecnico(usuario)) {
+            throw new SecurityException("Los técnicos no pueden crear tickets.");
         }
 
         Ticket ticket = new Ticket(titulo.trim(), descripcion.trim(), usuario);
