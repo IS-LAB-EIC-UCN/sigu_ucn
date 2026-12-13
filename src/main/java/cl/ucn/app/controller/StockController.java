@@ -71,7 +71,7 @@ public class StockController extends InventarioControllerBase {
         ejecutarYRedirigir(ctx, VISTA_STOCK, () -> {
             Insumo insumo = inventarioService.definirStockMinimo(
                 idDeRuta(ctx), enteroOpcional(ctx.formParam("stockMinimo")));
-            return "Stok mínimo de " + insumo.getCodigo() + " actualizado a "
+            return "Stock mínimo de " + insumo.getCodigo() + " actualizado a "
                     + insumo.getStockMinimo() + "." + avisoStockBajo(insumo);
         });
     }
@@ -133,7 +133,7 @@ public class StockController extends InventarioControllerBase {
                 "." + avisoStockBajo(insumo);
     }
     private static String avisoStockBajo(Insumo insumo) {
-        return insumo.tieneStockBajo() ? " Alerta: Stock bajo (minimo " + insumo.getStockMinimo() +
+        return insumo.tieneStockBajo() ? " Alerta: Stock bajo (mínimo " + insumo.getStockMinimo() +
                 ")." : "";
     }
 }
