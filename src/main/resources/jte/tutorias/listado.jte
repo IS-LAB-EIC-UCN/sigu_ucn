@@ -22,20 +22,22 @@ esTutor = esTutor,
 content = @`
     <link rel="stylesheet" href="/css/tutorias.css">
     <section class="tutorias">
-        <div class="tut-encabezado">
-            <h1>Tutorías disponibles</h1>
-        </div>
+
 
         <nav class="tut-subnav" aria-label="Navegación de tutorías">
             <a class="tut-btn tut-btn-secundario activo" href="/tutorias">Disponibles</a>
-            <a class="tut-btn tut-btn-secundario" href="/tutorias/agenda">Mi agenda</a>
+            @if(esAdmin)
+                <a class="tut-btn tut-btn-secundario" href="/tutorias/admin/asignaturas">Asignaturas</a>
+            @else
+                <a class="tut-btn tut-btn-secundario" href="/tutorias/agenda">Mi agenda</a>
+            @endif
             @if(esTutor)
                 <a class="tut-btn tut-btn-secundario" href="/tutorias/publicar">Publicar tutoría</a>
             @endif
-            @if(esAdmin)
-                <a class="tut-btn tut-btn-secundario" href="/tutorias/admin/asignaturas">Asignaturas</a>
-            @endif
         </nav>
+        <div class="tut-encabezado">
+            <h1>Tutorías disponibles</h1>
+        </div>
 
         @if(mensaje != null)
             <div class="tut-alerta-exito">${mensaje}</div>
@@ -44,7 +46,7 @@ content = @`
             <div class="alert-error">${error}</div>
         @endif
 
-        <form method="get" action="/tutorias" class="filter-form">
+        <form method="get" action="/tutorias" class="filter-form tut-form">
             <label for="asignaturaId">Asignatura</label>
             <select id="asignaturaId" name="asignaturaId">
                 <option value="">Todas</option>

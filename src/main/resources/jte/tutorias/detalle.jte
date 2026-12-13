@@ -49,6 +49,8 @@ content = @`
                 <div class="tut-alerta-exito">Ya tienes una reserva en esta tutoría.</div>
             @elseif(tutoria.sinCupos())
                 <p class="tut-vacio">Esta tutoría no tiene cupos disponibles.</p>
+            @elseif("ADMIN".equals(usuarioRol))
+                <p class="tut-vacio">No puedes reservar una tutoria</p>
             @else
                 <form method="post" action="/tutorias/${tutoria.id()}/reservar">
                     <button type="submit" class="tut-btn">Reservar tutoría</button>
