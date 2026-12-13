@@ -26,7 +26,7 @@ content = @`
         <nav class="tut-subnav" aria-label="Navegación de tutorías">
             <a class="tut-btn tut-btn-secundario" href="/tutorias">Disponibles</a>
             @if("ADMIN".equals(usuarioRol))
-                <a class="tut-btn tut-btn-secundario" href="/tutorias/admin/asignaturas">Asignaturas</a>
+                <a class="tut-btn tut-btn-secundario" href="/tutorias/admin/asignaturas">Administración</a>
             @else
                 <a class="tut-btn tut-btn-secundario" href="/tutorias/agenda">Mi agenda</a>
             @endif
