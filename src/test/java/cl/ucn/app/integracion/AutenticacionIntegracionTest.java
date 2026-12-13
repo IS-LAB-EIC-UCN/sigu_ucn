@@ -1,5 +1,7 @@
 package cl.ucn.app.integracion;
 
+import cl.ucn.app.repository.JpaUsuarioRepository;
+import cl.ucn.app.security.Pbkdf2PasswordHasher;
 import cl.ucn.app.model.Usuario;
 import cl.ucn.app.service.AuthService;
 import org.junit.jupiter.api.DisplayName;
@@ -16,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 @DisplayName("Integración: inicio de sesión con contraseñas cifradas")
 class AutenticacionIntegracionTest extends IntegracionPostgresBase {
 
-    private final AuthService authService = new AuthService();
+    private final AuthService authService = new AuthService(new JpaUsuarioRepository(), new Pbkdf2PasswordHasher());
 
     @Test
     @DisplayName("Ninguna contraseña está en texto plano y el login verifica el hash y el rol")

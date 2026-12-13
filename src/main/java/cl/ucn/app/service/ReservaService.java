@@ -3,12 +3,12 @@ package cl.ucn.app.service;
 import cl.ucn.app.model.Espacio;
 import cl.ucn.app.model.Usuario;
 import cl.ucn.app.repository.EspacioRepository;
+import cl.ucn.app.repository.ReservaRepository;
 import cl.ucn.app.repository.UsuarioRepository;
 import jakarta.persistence.PersistenceException;
 import java.time.LocalTime;
 
 import cl.ucn.app.model.Reserva;
-import cl.ucn.app.repository.ReservaRepository;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -25,12 +25,8 @@ public class ReservaService {
     private final Clock reloj;
     private final UsuarioRepository usuarioRepository;
     private final EspacioRepository espacioRepository;
-    
+
     ////////////////////////
-    
-    public ReservaService(ReservaRepository reservaRepository, Clock reloj) {
-        this(reservaRepository, reloj, new UsuarioRepository(), new EspacioRepository());
-    }
 
     public ReservaService(ReservaRepository reservaRepository, Clock reloj, UsuarioRepository usuarioRepository,EspacioRepository espacioRepository) {
         this.reservaRepository = Objects.requireNonNull(reservaRepository);
@@ -40,11 +36,11 @@ public class ReservaService {
     }
 
     ////////creacion de reservas
-    
+
     public Reserva crearReserva(Long usuarioId, Long espacioId,LocalDate fecha, LocalTime horaInicio,LocalTime horaFin, String motivo) {
         /*Validacion basiquita */
         if (usuarioId == null || espacioId == null ||
-            fecha == null || horaInicio == null || horaFin == null) {
+                fecha == null || horaInicio == null || horaFin == null) {
             throw new ReservaException("Faltan datos obligatorios para crear la reserva.");
         }
 
@@ -88,7 +84,7 @@ public class ReservaService {
 
         /*Crear y guardar la reserva*/
         Reserva reserva = new Reserva(
-            fecha, horaInicio, horaFin, motivo.trim(), usuario, espacio
+                fecha, horaInicio, horaFin, motivo.trim(), usuario, espacio
         );
 
         try {

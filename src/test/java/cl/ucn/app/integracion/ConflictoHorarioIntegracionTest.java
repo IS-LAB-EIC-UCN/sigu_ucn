@@ -1,5 +1,8 @@
 package cl.ucn.app.integracion;
 
+import cl.ucn.app.repository.JpaEspacioRepository;
+import cl.ucn.app.repository.JpaReservaRepository;
+import cl.ucn.app.repository.JpaUsuarioRepository;
 import cl.ucn.app.model.Espacio;
 import cl.ucn.app.model.Reserva;
 import cl.ucn.app.model.Usuario;
@@ -28,9 +31,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @DisplayName("Integración: impedir reservas en conflicto de horario")
 class ConflictoHorarioIntegracionTest extends IntegracionPostgresBase {
 
-    private final ReservaRepository reservaRepository = new ReservaRepository();
-    private final UsuarioRepository usuarioRepository = new UsuarioRepository();
-    private final EspacioRepository espacioRepository = new EspacioRepository();
+    private final ReservaRepository reservaRepository = new JpaReservaRepository();
+    private final UsuarioRepository usuarioRepository = new JpaUsuarioRepository();
+    private final EspacioRepository espacioRepository = new JpaEspacioRepository();
     private final ReservaService servicio = new ReservaService(
             reservaRepository, Clock.systemDefaultZone(), usuarioRepository, espacioRepository);
 

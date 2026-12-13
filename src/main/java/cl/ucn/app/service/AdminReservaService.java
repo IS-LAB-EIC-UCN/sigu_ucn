@@ -4,6 +4,7 @@ import cl.ucn.app.exception.TransicionEstadoInvalidaException;
 import cl.ucn.app.model.Reserva;
 import cl.ucn.app.repository.ReservaRepository;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 
@@ -18,6 +19,11 @@ public class AdminReservaService {
 
     public AdminReservaService(ReservaRepository reservaRepository) {
         this.reservaRepository = Objects.requireNonNull(reservaRepository);
+    }
+
+    /** RF-08 / RN-06: todas las reservas, con filtros opcionales por sala, fecha y estado. */
+    public List<Reserva> listarTodas(Long espacioId, LocalDate fecha, String estado) {
+        return reservaRepository.buscarTodas(espacioId, fecha, estado);
     }
 
     public List<Reserva> listarPendientes() {

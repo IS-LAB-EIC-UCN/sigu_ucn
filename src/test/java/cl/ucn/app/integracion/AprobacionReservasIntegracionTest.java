@@ -1,5 +1,6 @@
 package cl.ucn.app.integracion;
 
+import cl.ucn.app.repository.JpaReservaRepository;
 import cl.ucn.app.repository.ReservaRepository;
 import cl.ucn.app.service.AdminReservaService;
 import cl.ucn.app.service.ReservaException;
@@ -21,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @DisplayName("Integración: aprobar y rechazar reservas")
 class AprobacionReservasIntegracionTest extends IntegracionPostgresBase {
 
-    private final ReservaRepository reservaRepository = new ReservaRepository();
+    private final ReservaRepository reservaRepository = new JpaReservaRepository();
     private final AdminReservaService admin = new AdminReservaService(reservaRepository);
 
     @Test

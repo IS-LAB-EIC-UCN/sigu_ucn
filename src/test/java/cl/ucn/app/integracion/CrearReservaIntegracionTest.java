@@ -1,5 +1,8 @@
 package cl.ucn.app.integracion;
 
+import cl.ucn.app.repository.JpaEspacioRepository;
+import cl.ucn.app.repository.JpaReservaRepository;
+import cl.ucn.app.repository.JpaUsuarioRepository;
 import cl.ucn.app.model.EstadoReserva;
 import cl.ucn.app.model.Reserva;
 import cl.ucn.app.repository.EspacioRepository;
@@ -22,9 +25,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 @DisplayName("Integración: crear reserva y persistirla en PostgreSQL")
 class CrearReservaIntegracionTest extends IntegracionPostgresBase {
 
-    private final ReservaRepository reservaRepository = new ReservaRepository();
+    private final ReservaRepository reservaRepository = new JpaReservaRepository();
     private final ReservaService servicio = new ReservaService(
-            reservaRepository, Clock.systemDefaultZone(), new UsuarioRepository(), new EspacioRepository());
+            reservaRepository, Clock.systemDefaultZone(), new JpaUsuarioRepository(), new JpaEspacioRepository());
 
     @Test
     @DisplayName("La reserva se guarda PENDIENTE, con fecha de creación y asociada al usuario y la sala")

@@ -169,4 +169,23 @@ class AdminReservaServiceTest {
 
         verify(reservaRepository, never()).actualizar(any());
     }
+
+    @Test
+    void listarTodasSinFiltrosDevuelveLasReservasDeTodosLosUsuarios() {
+        List<Reserva> todas = List.of(
+                reservaEnEstado(EstadoReserva.PENDIENTE), reservaEnEstado(EstadoReserva.APROBADA));
+        when(reservaRepository.buscarTodas(null, null, null)).thenReturn(todas);
+
+        assertEquals(todas, servicio.listarTodas(null, null, null));
+    }
+
+    @Test
+    void listarTodasPasaLosFiltrosDeSalaFechaYEstadoAlRepositorio() {
+        LocalDate fecha = LocalDate.of(2026, 4, 16);
+        List<Reserva> filtradas = List.of(reservaEnEstado(EstadoReserva.PENDIENTE));
+        when(reservaRepository.buscarTodas(2L, fecha, "PENDIENTE")).thenReturn(filtradas);
+
+        assertEquals(filtradas, servicio.listarTodas(2L, fecha, "PENDIENTE"));
+        verify(reservaRepository).buscarTodas(2L, fecha, "PENDIENTE");
+    }
 }

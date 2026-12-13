@@ -3,11 +3,14 @@ package cl.ucn.app.controller;
 import cl.ucn.app.model.Reserva;
 import cl.ucn.app.security.AutorizacionAdmin;
 import cl.ucn.app.service.AdminReservaService;
+import cl.ucn.app.service.EspacioService;
 import cl.ucn.app.service.ReservaException;
 import io.javalin.http.Context;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,10 +23,35 @@ public class AdminReservasController {
     private static final Logger log = LoggerFactory.getLogger(AdminReservasController.class);
     private static final String RUTA_PENDIENTES = "/reservas/admin/pendientes";
 
-    private final AdminReservaService adminReservaService;
+    private static final List<String> ESTADOS = List.of("PENDIENTE", "APROBADA", "RECHAZADA", "CANCELADA");
 
-    public AdminReservasController(AdminReservaService adminReservaService) {
+    private final AdminReservaService adminReservaService;
+    private final EspacioService espacioService;
+
+    public AdminReservasController(AdminReservaService adminReservaService, EspacioService espacioService) {
         this.adminReservaService = adminReservaService;
+        this.espacioService = espacioService;
+    }
+
+    /** RF-08 / RN-06: reservas de todos los usuarios, filtrables por sala, fecha y estado. Solo ADMIN. */
+    public void listarTodas(Context ctx) {
+        if (!verificarAdmin(ctx)) {
+            return;
+        }
+        Long salaId = parsearLong(ctx.queryParam("sala"));
+        LocalDate fecha = parsearFecha(ctx.queryParam("fecha"));
+        String estado = parsearEstado(ctx.queryParam("estado"));
+        Map<String, Object> model = new HashMap<>();
+        model.put("title", "Todas las reservas - SIGU-UCN");
+        model.put("usuarioNombre", ctx.sessionAttribute("usuarioNombre"));
+        model.put("reservas", adminReservaService.listarTodas(salaId, fecha, estado));
+        model.put("salas", espacioService.listarDisponibles());
+        model.put("estados", ESTADOS);
+        model.put("salaSeleccionada", salaId == null ? "" : String.valueOf(salaId));
+        model.put("fechaSeleccionada", fecha == null ? "" : fecha.toString());
+        model.put("estadoSeleccionado", estado == null ? "" : estado);
+        model.put("esAdmin", true);
+        ctx.render("reservas/admin/todas.jte", model);
     }
 
     public void listarPendientes(Context ctx) {
@@ -97,6 +125,32 @@ public class AdminReservasController {
             return false;
         }
         return true;
+    }
+
+    private Long parsearLong(String valor) {
+        if (valor == null || valor.isBlank()) {
+            return null;
+        }
+        try {
+            return Long.valueOf(valor.trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private LocalDate parsearFecha(String valor) {
+        if (valor == null || valor.isBlank()) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(valor.trim());
+        } catch (DateTimeParseException e) {
+            return null;
+        }
+    }
+
+    private String parsearEstado(String valor) {
+        return valor != null && ESTADOS.contains(valor) ? valor : null;
     }
 
     private String consumirFlash(Context ctx, String clave) {

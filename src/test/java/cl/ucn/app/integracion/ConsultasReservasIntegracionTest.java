@@ -1,5 +1,7 @@
 package cl.ucn.app.integracion;
 
+import cl.ucn.app.repository.JpaEspacioRepository;
+import cl.ucn.app.repository.JpaReservaRepository;
 import cl.ucn.app.model.BloqueHorario;
 import cl.ucn.app.model.EstadoReserva;
 import cl.ucn.app.model.Reserva;
@@ -23,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @DisplayName("Integración: historial con filtros y disponibilidad de sala")
 class ConsultasReservasIntegracionTest extends IntegracionPostgresBase {
 
-    private final ReservaRepository reservaRepository = new ReservaRepository();
+    private final ReservaRepository reservaRepository = new JpaReservaRepository();
 
     @Test
     @DisplayName("El historial filtra por sala, fecha y estado, ordena descendente y solo muestra las propias")
@@ -52,7 +54,7 @@ class ConsultasReservasIntegracionTest extends IntegracionPostgresBase {
         insertarReserva("CANCELADA", fecha, LocalTime.of(14, 0), LocalTime.of(15, 0), estudianteId, null);
         insertarReserva("RECHAZADA", fecha, LocalTime.of(16, 0), LocalTime.of(17, 0), estudianteId, "Sin cupo");
 
-        Disponibilidad disponibilidad = new DisponibilidadService(reservaRepository, new EspacioRepository())
+        Disponibilidad disponibilidad = new DisponibilidadService(reservaRepository, new JpaEspacioRepository())
                 .consultar(salaId, fecha);
 
         List<BloqueHorario> ocupados = disponibilidad.ocupados();

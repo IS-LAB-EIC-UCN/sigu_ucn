@@ -8,6 +8,7 @@
     <a href="/reservas/disponibilidad" style="${"disponibilidad".equals(activo) ? "font-weight:bold;" : ""}">Disponibilidad</a>
     <a href="/reservas/mis-reservas" style="${"mis-reservas".equals(activo) ? "font-weight:bold;" : ""}">Mis reservas</a>
     @if(esAdmin)
+        <a href="/reservas/admin/todas" style="${"todas".equals(activo) ? "font-weight:bold;" : ""}">Todas las reservas</a>
         <a href="/reservas/admin/pendientes" style="${"admin".equals(activo) ? "font-weight:bold;" : ""}">Panel de administración</a>
     @endif
 </nav>

@@ -10,8 +10,8 @@ public class AuthController {
 
     private final AuthService authService;
 
-    public AuthController() {
-        this.authService = new AuthService();
+    public AuthController(AuthService authService) {
+        this.authService = authService;
     }
 
     public void showLogin(Context ctx) {
