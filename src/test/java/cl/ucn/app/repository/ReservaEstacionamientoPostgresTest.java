@@ -411,17 +411,18 @@ class ReservaEstacionamientoPostgresTest {
             assertEquals(List.of("TEST-1", "TEST-2"), servicio.consultarDisponibilidad(1L, 1L, inicio, fin)
                     .stream().map(EstacionamientoDisponible::codigo).toList());
 
-            execute("INSERT INTO roles(id,nombre) VALUES (3,'ESTUDIANTE'), (4,'VISITANTE'); "
-                    + "UPDATE usuarios SET rol_id = 3 WHERE id = 1");
+            execute("INSERT INTO roles(nombre) VALUES ('ESTUDIANTE'), ('VISITANTE'); "
+                    + "UPDATE usuarios SET rol_id = (SELECT id FROM roles WHERE nombre = 'ESTUDIANTE') WHERE id = 1");
             assertEquals(List.of("TEST-1"), servicio.consultarDisponibilidad(1L, 1L, inicio, fin)
                     .stream().map(EstacionamientoDisponible::codigo).toList());
             assertThrows(IllegalArgumentException.class, () -> servicio.registrarReserva(1L, 1L, 2L, inicio, fin));
 
-            execute("UPDATE usuarios SET rol_id = 4 WHERE id = 1");
+            execute("UPDATE usuarios SET activo = false WHERE id = 1");
             assertThrows(AccesoDenegadoException.class, () -> servicio.consultarDisponibilidad(1L, 1L, inicio, fin));
             assertThrows(AccesoDenegadoException.class, () -> servicio.registrarReserva(1L, 1L, 1L, inicio, fin));
 
-            execute("UPDATE usuarios SET rol_id = 3, activo = false WHERE id = 1");
+            execute("UPDATE usuarios SET rol_id = (SELECT id FROM roles WHERE nombre = 'VISITANTE'), "
+                    + "activo = true WHERE id = 1");
             assertThrows(AccesoDenegadoException.class, () -> servicio.consultarDisponibilidad(1L, 1L, inicio, fin));
             assertThrows(AccesoDenegadoException.class, () -> servicio.registrarReserva(1L, 1L, 1L, inicio, fin));
             assertTrue(repository.findByUsuarioId(1L).isEmpty());
