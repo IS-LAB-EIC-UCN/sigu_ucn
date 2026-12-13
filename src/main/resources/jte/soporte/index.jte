@@ -8,7 +8,7 @@
     title = title,
     usuarioNombre = usuarioNombre,
     content = @`
-        <section class="dashboard">
+        <section class="dashboard support-page">
             <input type="hidden" name="csrfToken" value="${csrfToken}">
             <h1>Gestión de tickets de soporte</h1>
             <p>
@@ -18,7 +18,7 @@
 
             <div class="card-grid">
                 @if(!esTecnico)
-                <div class="info-card">
+                <div class="info-card support-card">
                     <h3>Crear nuevo ticket</h3>
 
                     <form id="formTicket" method="post" action="/api/soporte/tickets">
@@ -44,40 +44,37 @@
                         <p id="mensajeTicket" role="status" aria-live="polite"></p>
                     </form>
                 </div>
-                @else
-                <div class="info-card">
-                    <h3>Crear nuevo ticket</h3>
-                    <p>Los técnicos no pueden crear tickets.</p>
-                </div>
                 @endif
-                <div class="info-card">
+                <div class="info-card support-card support-ticket-list">
                     <h3>Tickets registrados</h3>
-                    <label>Estado <select id="filtroEstado"><option value="">Todos</option><option>CREADO</option><option>ASIGNADO</option><option>EN_RESOLUCION</option><option>CERRADO</option></select></label>
-                    <label>Prioridad <select id="filtroPrioridad"><option value="">Todas</option><option>BAJA</option><option>MEDIA</option><option>ALTA</option><option>URGENTE</option></select></label>
-                    <label>Técnico ID <input id="filtroTecnico" type="number" min="1"></label>
-                    <button id="btnFiltrarTickets" type="button" class="primary-btn" style="background:#1f3b73;color:white;">Filtrar</button>
+                    <div class="support-filter-grid">
+                        <label for="filtroEstado">Estado <select id="filtroEstado"><option value="">Todos</option><option>CREADO</option><option>ASIGNADO</option><option>EN_RESOLUCION</option><option>CERRADO</option></select></label>
+                        <label for="filtroPrioridad">Prioridad <select id="filtroPrioridad"><option value="">Todas</option><option>BAJA</option><option>MEDIA</option><option>ALTA</option><option>URGENTE</option></select></label>
+                        <label for="filtroTecnico">Técnico ID <input id="filtroTecnico" type="number" min="1"></label>
+                        <button id="btnFiltrarTickets" type="button" class="primary-btn">Filtrar</button>
+                    </div>
                     <p id="mensajeFiltros" role="status"></p>
                     <div id="listaTicketsFiltrados" aria-live="polite"></div>
                 </div>
             </div>
 
             @if(esAdmin)
-            <div class="info-card" style="margin-top:24px;">
+            <div class="info-card support-card support-section-card">
                 <h2>Registrar usuario (HU06)</h2>
                 <form id="formUsuario">
                     <input type="hidden" name="csrfToken" value="${csrfToken}">
-                    <label>RUT <input name="rut" placeholder="12345678-9" required></label>
-                    <label>Nombre <input name="nombre" maxlength="100" required></label>
-                    <label>Correo <input name="correo" type="email" maxlength="120" required></label>
-                    <label>Contraseña <input name="password" type="password" maxlength="255" required></label>
-                    <label>Rol <select name="rol" required><option value="">Seleccione</option><option>ESTUDIANTE</option><option>DOCENTE</option><option>FUNCIONARIO</option><option>TECNICO</option><option>ADMIN</option></select></label>
-                    <button type="submit" class="primary-btn" style="background:#1f3b73;color:white;">Registrar usuario</button>
+                    <label for="usuarioRut">RUT <input id="usuarioRut" name="rut" placeholder="12345678-9" required></label>
+                    <label for="usuarioNombre">Nombre <input id="usuarioNombre" name="nombre" maxlength="100" required></label>
+                    <label for="usuarioCorreo">Correo <input id="usuarioCorreo" name="correo" type="email" maxlength="120" required></label>
+                    <label for="usuarioPassword">Contraseña <input id="usuarioPassword" name="password" type="password" maxlength="255" required></label>
+                    <label for="usuarioRol">Rol <select id="usuarioRol" name="rol" required><option value="">Seleccione</option><option>ESTUDIANTE</option><option>DOCENTE</option><option>FUNCIONARIO</option><option>TECNICO</option><option>ADMIN</option></select></label>
+                    <button type="submit" class="primary-btn">Registrar usuario</button>
                     <p id="mensajeUsuario" role="status" aria-live="polite"></p>
                 </form>
             </div>
             @endif
 
-            <div class="info-card" style="margin-top:24px;">
+            <div class="info-card support-card support-section-card">
                 <h2>Comentarios del ticket (HU04)</h2>
                 <p>Consulte y comente sus tickets propios o los que tenga asignados. Los tickets cerrados son de solo lectura.</p>
                 <div class="form-group">
@@ -86,11 +83,13 @@
                         <option value="">Cargando tickets...</option>
                     </select>
                 </div>
-                <button id="btnActualizarComentarios" type="button" class="primary-btn"
-                        style="background:#1f3b73;color:white;">Actualizar comentarios</button>
+                <div class="support-actions">
+                    <button id="btnActualizarComentarios" type="button" class="primary-btn"
+                            style="background:#1f3b73;color:white;">Actualizar comentarios</button>
+                    <button id="btnVerHistorial" type="button" class="primary-btn" style="background:#1f3b73;color:white;">Ver historial del ticket</button>
+                </div>
                 <p id="estadoComentario"></p>
                 <div id="listaComentarios" aria-live="polite" style="margin:16px 0;"></div>
-                <button id="btnVerHistorial" type="button" class="primary-btn" style="background:#1f3b73;color:white;">Ver historial del ticket</button>
                 <div id="listaHistorial" aria-live="polite" style="margin:16px 0;"></div>
                 <div class="form-group">
                     <label for="contenidoComentario">Nuevo comentario</label>
