@@ -54,6 +54,30 @@ class ReservaTutoriaServiceTest {
     }
 
     @Test
+    void cancelarReservaExitosaCambiaElEstadoACancelada() {
+        InscripcionTutoria inscripcion = conId(new InscripcionTutoria(tutoria, estudiante), 500L);
+        inscripcionRepo.inscripcion = inscripcion;
+
+        servicio.cancelar(USUARIO_ID, 500L);
+
+        assertEquals(EstadoInscripcion.CANCELADA, inscripcion.getEstado());
+        assertEquals("Cancelada por el estudiante desde Mi agenda", inscripcion.getMotivoCancelacion());
+        assertEquals(1, inscripcionRepo.guardadas.size());
+    }
+
+    @Test
+    void rechazaCancelarUnaReservaQueNoPerteneceAlUsuario() {
+        Estudiante otroEstudiante = conId(estudiante(8L, "otro@alumnos.ucn.cl"), 8L);
+        InscripcionTutoria inscripcion = conId(new InscripcionTutoria(tutoria, otroEstudiante), 501L);
+        inscripcionRepo.inscripcion = inscripcion;
+
+        TutoriaValidacionException error = assertThrows(TutoriaValidacionException.class,
+                () -> servicio.cancelar(USUARIO_ID, 501L));
+
+        assertEquals("No puedes cancelar una reserva que no te pertenece.", error.getMessage());
+    }
+
+    @Test
     void reservaExitosaCreaLaInscripcionReservada() {
         InscripcionTutoria inscripcion = servicio.reservar(USUARIO_ID, TUTORIA_ID);
 

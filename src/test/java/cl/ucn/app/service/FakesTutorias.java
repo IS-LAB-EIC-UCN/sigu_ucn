@@ -239,9 +239,16 @@ final class FakesTutorias {
             return activas;
         }
 
+        InscripcionTutoria inscripcion;
+
+        @Override
+        public Optional<InscripcionTutoria> findById(EntityManager em, Long id) {
+            return Optional.ofNullable(inscripcion);
+        }
+
         @Override
         public Optional<InscripcionTutoria> findById(Long id) {
-            throw new UnsupportedOperationException();
+            return Optional.ofNullable(inscripcion);
         }
 
         @Override

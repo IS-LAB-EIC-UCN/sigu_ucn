@@ -26,6 +26,7 @@ public final class TutoriaRoutes {
         config.routes.before("/tutorias/*", AuthMiddleware::requireLogin);
         config.routes.before("/tutorias/publicar", AuthMiddleware::requireTutor);
         config.routes.before("/tutorias/{id}/reservar", AuthMiddleware::requireLogin);
+        config.routes.before("/tutorias/inscripciones/*", AuthMiddleware::requireLogin);
 
         config.routes.get("/tutorias", controller::listar);
         config.routes.get("/tutorias/agenda", agendaController::mostrar);
@@ -33,5 +34,6 @@ public final class TutoriaRoutes {
         config.routes.post("/tutorias", controller::publicar);
         config.routes.get("/tutorias/{id}", controller::detalle);
         config.routes.post("/tutorias/{id}/reservar", controller::reservar);
+        config.routes.post("/tutorias/inscripciones/{inscripcionId}/cancelar", controller::cancelarReserva);
     }
 }

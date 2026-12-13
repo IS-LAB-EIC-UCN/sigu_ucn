@@ -2,8 +2,10 @@
 @param String usuarioNombre
 @param String usuarioRol = null
 @param boolean esTutor
-@param java.util.List<cl.ucn.app.model.InscripcionTutoria> reservas
-@param java.util.List<cl.ucn.app.model.Tutoria> tutorias
+@param java.util.List<cl.ucn.app.dto.ReservaAgenda> reservas
+@param java.util.List<cl.ucn.app.dto.TutoriaDetalle> tutorias
+@param String mensaje = null
+@param String error = null
 
 @template.layout.main(
 title = title,
@@ -13,7 +15,27 @@ esTutor = esTutor,
 content = @`
     <link rel="stylesheet" href="/css/tutorias.css">
     <section class="tutorias">
-        <h1>Mi agenda</h1>
+        <div class="tut-encabezado">
+            <h1>Mi agenda</h1>
+        </div>
+
+        <nav class="tut-subnav" aria-label="Navegación de tutorías">
+            <a class="tut-btn tut-btn-secundario" href="/tutorias">Disponibles</a>
+            <a class="tut-btn tut-btn-secundario activo" href="/tutorias/agenda">Mi agenda</a>
+            @if(esTutor)
+                <a class="tut-btn tut-btn-secundario" href="/tutorias/publicar">Publicar tutoría</a>
+            @endif
+            @if("ADMIN".equals(usuarioRol))
+                <a class="tut-btn tut-btn-secundario" href="/tutorias/admin/asignaturas">Asignaturas</a>
+            @endif
+        </nav>
+
+        @if(mensaje != null)
+            <div class="tut-alerta-exito">${mensaje}</div>
+        @endif
+        @if(error != null)
+            <div class="alert-error">${error}</div>
+        @endif
 
         <h2>Mis reservas</h2>
         @if(reservas.isEmpty())
@@ -21,9 +43,16 @@ content = @`
         @else
             @for(var reserva : reservas)
                 <div class="info-card">
-                    <strong>${reserva.getTutoria().getAsignatura().getNombre()}</strong>
-                    <p>${reserva.getTutoria().getInicio().toString()} - ${reserva.getTutoria().getFin().toString()}</p>
-                    <p>Estado: ${reserva.getEstado()}</p>
+                    <strong>${reserva.asignaturaTexto()}</strong>
+                    <p>${reserva.fechaTexto()}</p>
+                    <p>${reserva.horarioTexto()}</p>
+                    <p>Estado: ${reserva.estado()}</p>
+                    @if(reserva.estado() == cl.ucn.app.model.EstadoInscripcion.RESERVADA)
+                        <form method="post" action="/tutorias/inscripciones/${reserva.id()}/cancelar"
+                              onsubmit="return confirm('¿Deseas cancelar esta reserva?')">
+                            <button type="submit" class="tut-btn tut-btn-peligro">Cancelar reserva</button>
+                        </form>
+                    @endif
                 </div>
             @endfor
         @endif
@@ -35,9 +64,10 @@ content = @`
             @else
                 @for(var tutoria : tutorias)
                     <div class="info-card">
-                        <strong>${tutoria.getAsignatura().getNombre()}</strong>
-                        <p>${tutoria.getInicio().toString()} - ${tutoria.getFin().toString()}</p>
-                        <p>Estado: ${tutoria.getEstado()}</p>
+                        <strong>${tutoria.asignaturaTexto()}</strong>
+                        <p>${tutoria.fechaTexto()}</p>
+                        <p>${tutoria.horarioTexto()}</p>
+                        <p>Estado: ${tutoria.estadoTexto()}</p>
                     </div>
                 @endfor
             @endif

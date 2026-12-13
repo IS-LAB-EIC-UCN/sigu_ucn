@@ -118,6 +118,19 @@ public class TutoriaController {
         ctx.redirect(id == null ? RUTA_LISTADO : RUTA_LISTADO + "/" + id);
     }
 
+    public void cancelarReserva(Context ctx) {
+        Long usuarioId = ctx.sessionAttribute("usuarioId");
+        Long inscripcionId = leerInscripcionId(ctx);
+
+        try {
+            reservaService.cancelar(usuarioId, inscripcionId);
+            ctx.sessionAttribute(MENSAJE, "Reserva cancelada. El cupo volvió a estar disponible.");
+        } catch (TutoriaValidacionException e) {
+            ctx.sessionAttribute(ERROR, e.getMessage());
+        }
+        ctx.redirect("/tutorias/agenda");
+    }
+
     private void mostrarFormularioPublicar(Context ctx, Long usuarioId, TutoriaForm form,
                                            Map<String, String> errores) {
         Map<String, Object> model = crearModelo(ctx, "Publicar tutoría - SIGU-UCN");
@@ -130,6 +143,14 @@ public class TutoriaController {
     private Long leerId(Context ctx) {
         try {
             return Long.parseLong(ctx.pathParam("id"));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private Long leerInscripcionId(Context ctx) {
+        try {
+            return Long.parseLong(ctx.pathParam("inscripcionId"));
         } catch (NumberFormatException e) {
             return null;
         }

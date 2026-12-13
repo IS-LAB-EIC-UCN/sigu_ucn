@@ -24,15 +24,18 @@ content = @`
     <section class="tutorias">
         <div class="tut-encabezado">
             <h1>Tutorías disponibles</h1>
-            <div class="tut-acciones">
-                @if(esTutor)
-                    <a class="tut-btn" href="/tutorias/publicar">Publicar tutoría</a>
-                @endif
-                @if(esAdmin)
-                    <a class="tut-btn tut-btn-secundario" href="/tutorias/admin/asignaturas">Administración</a>
-                @endif
-            </div>
         </div>
+
+        <nav class="tut-subnav" aria-label="Navegación de tutorías">
+            <a class="tut-btn tut-btn-secundario activo" href="/tutorias">Disponibles</a>
+            <a class="tut-btn tut-btn-secundario" href="/tutorias/agenda">Mi agenda</a>
+            @if(esTutor)
+                <a class="tut-btn tut-btn-secundario" href="/tutorias/publicar">Publicar tutoría</a>
+            @endif
+            @if(esAdmin)
+                <a class="tut-btn tut-btn-secundario" href="/tutorias/admin/asignaturas">Asignaturas</a>
+            @endif
+        </nav>
 
         @if(mensaje != null)
             <div class="tut-alerta-exito">${mensaje}</div>

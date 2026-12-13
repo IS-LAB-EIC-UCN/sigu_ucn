@@ -21,8 +21,19 @@ content = @`
     <section class="tutorias">
         <div class="tut-encabezado">
             <h1>Publicar tutoría</h1>
-            <a class="tut-btn tut-btn-secundario" href="/tutorias">Volver al listado</a>
         </div>
+
+        <nav class="tut-subnav" aria-label="Navegación de tutorías">
+            <a class="tut-btn tut-btn-secundario" href="/tutorias">Disponibles</a>
+            <a class="tut-btn tut-btn-secundario" href="/tutorias/agenda">Mi agenda</a>
+            @if(esTutor)
+                <a class="tut-btn tut-btn-secundario activo" href="/tutorias/publicar">Publicar tutoría</a>
+            @endif
+            @if("ADMIN".equals(usuarioRol))
+                <a class="tut-btn tut-btn-secundario" href="/tutorias/admin/asignaturas">Asignaturas</a>
+            @endif
+        </nav>
+
         <p>Horario permitido: 07:00 a 22:00, duración mínima de 30 minutos y al menos 3 horas de anticipación.</p>
 
         @if(!errores.isEmpty())

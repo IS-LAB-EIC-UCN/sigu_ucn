@@ -14,6 +14,24 @@ import java.util.Optional;
 public class InscripcionTutoriaRepositoryImpl implements InscripcionTutoriaRepository {
 
     @Override
+    public Optional<InscripcionTutoria> findById(EntityManager em, Long id) {
+        if (id == null) {
+            return Optional.empty();
+        }
+        try {
+            InscripcionTutoria inscripcion = em.find(InscripcionTutoria.class, id);
+            if (inscripcion == null) {
+                return Optional.empty();
+            }
+            inscripcion.getTutoria().getAsignatura().getNombre();
+            inscripcion.getEstudiante().getId();
+            return Optional.of(inscripcion);
+        } catch (Exception e) {
+            return Optional.empty();
+        }
+    }
+
+    @Override
     public Optional<InscripcionTutoria> findById(Long id) {
         EntityManager em = JPAUtil.getEntityManager();
         try {

@@ -102,6 +102,41 @@ public class ReservaTutoriaService {
         }
     }
 
+    public void cancelar(Long usuarioId, Long inscripcionId) {
+        if (inscripcionId == null) {
+            throw new TutoriaValidacionException(null, "La reserva solicitada no existe.");
+        }
+
+        transaccion.ejecutar(em -> {
+            Estudiante estudiante = estudianteRepository.findByUsuarioId(em, usuarioId).orElseThrow(
+                    () -> new TutoriaValidacionException(null,
+                            "Tu cuenta no está asociada a un estudiante, por lo que no puede cancelar reservas."));
+
+            InscripcionTutoria inscripcion = inscripcionRepository.findById(em, inscripcionId).orElseThrow(
+                    () -> new TutoriaValidacionException(null, "La reserva solicitada no existe."));
+
+            if (!inscripcion.getEstudiante().getId().equals(estudiante.getId())) {
+                throw new TutoriaValidacionException(null, "No puedes cancelar una reserva que no te pertenece.");
+            }
+            if (inscripcion.getEstado() != EstadoInscripcion.RESERVADA) {
+                throw new TutoriaValidacionException(null, "Esta reserva ya fue cancelada.");
+            }
+
+            Tutoria tutoria = inscripcion.getTutoria();
+            if (tutoria.getEstado() == EstadoTutoria.CANCELADA) {
+                throw new TutoriaValidacionException(null, "La tutoría ya fue cancelada.");
+            }
+            if (!tutoria.getInicio().isAfter(LocalDateTime.now(reloj))) {
+                throw new TutoriaValidacionException(null, "No puedes cancelar una tutoría que ya comenzó.");
+            }
+
+            inscripcion.setEstado(EstadoInscripcion.CANCELADA);
+            inscripcion.setMotivoCancelacion("Cancelada por el estudiante desde Mi agenda");
+            inscripcionRepository.save(em, inscripcion);
+            return inscripcion;
+        });
+    }
+
     private void validarVigente(Tutoria tutoria) {
         if (tutoria.getEstado() == EstadoTutoria.CANCELADA) {
             throw new TutoriaValidacionException(null, "La tutoría fue cancelada.");

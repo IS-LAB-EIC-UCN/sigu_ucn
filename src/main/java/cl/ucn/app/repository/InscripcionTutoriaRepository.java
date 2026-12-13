@@ -12,6 +12,8 @@ public interface InscripcionTutoriaRepository {
 
     Optional<InscripcionTutoria> findById(Long id);
 
+    Optional<InscripcionTutoria> findById(EntityManager em, Long id);
+
     long countActivasByTutoriaId(Long tutoriaId);
 
     List<InscripcionTutoria> findByEstudianteId(Long estudianteId);
