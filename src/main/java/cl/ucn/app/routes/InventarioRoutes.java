@@ -91,6 +91,6 @@ public final class InventarioRoutes {
         config.routes.post("/inventario/stock/{id}/minimo", requiere(SOLO_ADMIN, stock::definirStockMinimo));
 
         // CU07 - Movimientos de inventario (administrador / encargado)
-        config.routes.get("/inventario/movimientos", requiere(GESTION, stock::movimientos));
+        config.routes.get("/inventario/movimientos", requiere(SOLO_ADMIN, stock::movimientos));
     }
 }

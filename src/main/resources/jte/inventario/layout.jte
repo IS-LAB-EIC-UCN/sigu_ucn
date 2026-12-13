@@ -23,12 +23,13 @@ content = @`
             @if(RolesInventario.esAdmin(rol))
                 <a href="/inventario/productos/nuevo">Registrar producto</a>
                 <a href="/inventario/proveedores">Proveedores</a>
+                <a href="/inventario/movimientos">Movimientos</a>
             @endif
             @if(RolesInventario.esGestion(rol))
                 <a href="/inventario/stock">Gestionar stock</a>
                 <a href="/inventario/devoluciones">Registrar devolución</a>
                 <a href="/inventario/prestamos/historial">Historial de préstamos</a>
-                <a href="/inventario/movimientos">Movimientos</a>
+                
             @endif
             @if(RolesInventario.esSolicitante(rol))
                 <a href="/inventario/prestamos">Solicitar préstamo</a>
