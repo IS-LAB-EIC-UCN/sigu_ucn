@@ -2,6 +2,7 @@ package cl.ucn.app.repository;
 
 import cl.ucn.app.model.Equipo;
 import cl.ucn.app.model.Prestamo;
+import cl.ucn.app.model.Usuario;
 
 import java.util.List;
 
@@ -36,4 +37,16 @@ public interface PrestamoRepository {
 
     /** Préstamos de un usuario (activos y finalizados), del más reciente al más antiguo. */
     List<Prestamo> listarPorUsuario(Long usuarioId);
+
+    /**
+     * Historial de préstamos (activos y finalizados), del más reciente al más antiguo.
+     * Los filtros por equipo y por usuario son opcionales: null significa sin filtro.
+     */
+    List<Prestamo> listarHistorial(Long equipoId, Long usuarioId);
+
+    /** Equipos que tienen al menos un préstamo registrado, para el filtro del historial. */
+    List<Equipo> listarEquiposConPrestamos();
+
+    /** Usuarios que han solicitado al menos un préstamo, para el filtro del historial. */
+    List<Usuario> listarSolicitantes();
 }

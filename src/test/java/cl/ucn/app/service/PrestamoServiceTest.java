@@ -16,6 +16,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -103,4 +104,26 @@ class PrestamoServiceTest {
 
         assertThrows(ReglaNegocioException.class, () -> service.registrarDevolucion(5L, 3L));
     }
+
+
+    @Test
+    @DisplayName("El historial aplica los filtros por equipo y por usuario")
+    void historialConFiltros() {
+        when(prestamoRepository.listarHistorial(1L, 7L)).thenReturn(List.of(prestamo));
+
+        List<Prestamo> resultado = service.historial(1L, 7L);
+
+        assertEquals(List.of(prestamo), resultado);
+        verify(prestamoRepository).listarHistorial(1L, 7L);
+    }
+
+    @Test
+    @DisplayName("El historial sin filtros consulta todos los préstamos")
+    void historialSinFiltros() {
+        when(prestamoRepository.listarHistorial(null, null)).thenReturn(List.of());
+
+        assertTrue(service.historial(null, null).isEmpty());
+        verify(prestamoRepository).listarHistorial(null, null);
+    }
+
 }

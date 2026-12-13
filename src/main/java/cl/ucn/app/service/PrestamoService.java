@@ -3,6 +3,7 @@ package cl.ucn.app.service;
 import cl.ucn.app.exception.ReglaNegocioException;
 import cl.ucn.app.model.Equipo;
 import cl.ucn.app.model.Prestamo;
+import cl.ucn.app.model.Usuario;
 import cl.ucn.app.repository.PrestamoRepository;
 
 import java.util.List;
@@ -34,6 +35,21 @@ public class PrestamoService {
     /** CU04: préstamos pendientes de devolución. */
     public List<Prestamo> prestamosActivos() {
         return prestamoRepository.listarActivos();
+    }
+
+    /** Historial de préstamos con filtros opcionales por equipo y por usuario. */
+    public List<Prestamo> historial(Long equipoId, Long usuarioId) {
+        return prestamoRepository.listarHistorial(equipoId, usuarioId);
+    }
+
+    /** Opciones del filtro por equipo del historial. */
+    public List<Equipo> equiposConPrestamos() {
+        return prestamoRepository.listarEquiposConPrestamos();
+    }
+
+    /** Opciones del filtro por usuario del historial. */
+    public List<Usuario> solicitantes() {
+        return prestamoRepository.listarSolicitantes();
     }
 
     /**

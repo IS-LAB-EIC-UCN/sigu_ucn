@@ -27,6 +27,7 @@ content = @`
             @if(RolesInventario.esGestion(rol))
                 <a href="/inventario/stock">Gestionar stock</a>
                 <a href="/inventario/devoluciones">Registrar devolución</a>
+                <a href="/inventario/prestamos/historial">Historial de préstamos</a>
                 <a href="/inventario/movimientos">Movimientos</a>
             @endif
             @if(RolesInventario.esSolicitante(rol))

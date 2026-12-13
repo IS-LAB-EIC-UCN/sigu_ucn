@@ -10,7 +10,8 @@ import cl.ucn.app.model.Usuario;
 import cl.ucn.app.util.FechasInventario;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
-
+import jakarta.persistence.TypedQuery;
+import java.util.ArrayList;
 import java.util.List;
 
 public class JpaPrestamoRepository extends JpaRepositorioBase implements PrestamoRepository {
@@ -78,6 +79,46 @@ public class JpaPrestamoRepository extends JpaRepositorioBase implements Prestam
                         SELECT_PRESTAMOS + "WHERE p.usuario.id = :usuarioId ORDER BY p.fechaPrestamo DESC",
                         Prestamo.class)
                 .setParameter("usuarioId", usuarioId)
+                .getResultList());
+    }
+
+        @Override
+    public List<Prestamo> listarHistorial(Long equipoId, Long usuarioId) {
+        List<String> condiciones = new ArrayList<>();
+        if (equipoId != null) {
+            condiciones.add("p.equipo.id = :equipoId");
+        }
+        if (usuarioId != null) {
+            condiciones.add("p.usuario.id = :usuarioId");
+        }
+        String jpql = SELECT_PRESTAMOS
+                + (condiciones.isEmpty() ? "" : "WHERE " + String.join(" AND ", condiciones) + " ")
+                + "ORDER BY p.fechaPrestamo DESC";
+        return leer(em -> {
+            TypedQuery<Prestamo> query = em.createQuery(jpql, Prestamo.class);
+            if (equipoId != null) {
+                query.setParameter("equipoId", equipoId);
+            }
+            if (usuarioId != null) {
+                query.setParameter("usuarioId", usuarioId);
+            }
+            return query.getResultList();
+        });
+    }
+
+    @Override
+    public List<Equipo> listarEquiposConPrestamos() {
+        return leer(em -> em.createQuery(
+                        "SELECT e FROM Equipo e WHERE EXISTS "
+                                + "(SELECT p.id FROM Prestamo p WHERE p.equipo = e) ORDER BY e.codigo", Equipo.class)
+                .getResultList());
+    }
+
+    @Override
+    public List<Usuario> listarSolicitantes() {
+        return leer(em -> em.createQuery(
+                        "SELECT u FROM Usuario u WHERE EXISTS "
+                                + "(SELECT p.id FROM Prestamo p WHERE p.usuario = u) ORDER BY u.nombre", Usuario.class)
                 .getResultList());
     }
 

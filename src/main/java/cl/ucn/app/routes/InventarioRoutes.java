@@ -74,6 +74,9 @@ public final class InventarioRoutes {
         // CU04 - Registrar devolución (administrador / encargado)
         config.routes.get("/inventario/devoluciones", requiere(GESTION, prestamos::listaDevoluciones));
         config.routes.post("/inventario/devoluciones", requiere(GESTION, prestamos::registrarDevolucion));
+        
+        // Historial de préstamos por equipo y por usuario (administrador / encargado)
+        config.routes.get("/inventario/prestamos/historial", requiere(GESTION, prestamos::historial));
 
         // Persistencia y negocio de stock
         MovimientoInventarioRepository movimientoRepository = new JpaMovimientoInventarioRepository();
