@@ -5,6 +5,8 @@ import cl.ucn.app.config.Transaccion;
 import cl.ucn.app.dto.TutoriaDetalle;
 import cl.ucn.app.dto.TutoriaFiltro;
 import cl.ucn.app.dto.TutoriaForm;
+import cl.ucn.app.exception.ForbiddenException;
+import cl.ucn.app.exception.NotFoundException;
 import cl.ucn.app.model.Asignatura;
 import cl.ucn.app.model.ModalidadTutoria;
 import cl.ucn.app.model.Tutor;
@@ -62,7 +64,7 @@ public class TutoriaService {
     public List<Asignatura> asignaturasCertificadas(Long usuarioId) {
         Tutor tutor = usuarioId == null ? null : tutorRepository.findByUsuarioId(usuarioId).orElse(null);
         if (tutor == null) {
-            throw new TutoriaValidacionException(null, "Solo los tutores registrados pueden publicar tutorías.");
+            throw new ForbiddenException("Solo los tutores registrados pueden publicar tutorías.");
         }
         List<Asignatura> asignaturas = new ArrayList<>(tutor.getAsignaturasCertificadas());
         asignaturas.sort(Comparator.comparing(Asignatura::getSemestre).thenComparing(Asignatura::getNombre));
@@ -80,7 +82,7 @@ public class TutoriaService {
     public TutoriaDetalle buscarDetalle(Long tutoriaId) {
         Tutoria tutoria = tutoriaId == null ? null : tutoriaRepository.findById(tutoriaId).orElse(null);
         if (tutoria == null) {
-            throw new TutoriaValidacionException(null, "La tutoría solicitada no existe.");
+            throw new NotFoundException("La tutoría solicitada no existe.");
         }
         return new TutoriaDetalle(tutoria, tutoriaRepository.contarInscripcionesActivas(tutoria.getId()));
     }

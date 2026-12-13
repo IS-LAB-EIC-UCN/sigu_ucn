@@ -1,31 +1,23 @@
 package cl.ucn.app.service;
 
-import java.util.Collections;
-import java.util.LinkedHashMap;
+import cl.ucn.app.exception.ValidationException;
+
 import java.util.Map;
 
-public class TutoriaValidacionException extends RuntimeException {
-
-    private final String campo;
-    private final Map<String, String> errores;
+/**
+ * Error de validación del módulo de tutorías.
+ *
+ * <p>Se mantiene por compatibilidad con el código y las pruebas existentes; hereda toda la
+ * semántica de {@link ValidationException} y, por lo tanto, es manejada por el handler global
+ * como un 400.</p>
+ */
+public class TutoriaValidacionException extends ValidationException {
 
     public TutoriaValidacionException(String campo, String mensaje) {
-        super(mensaje);
-        this.campo = campo;
-        this.errores = campo == null ? Map.of() : Map.of(campo, mensaje);
+        super(campo, mensaje);
     }
 
     public TutoriaValidacionException(Map<String, String> errores) {
-        super(errores.values().iterator().next());
-        this.campo = errores.keySet().iterator().next();
-        this.errores = Collections.unmodifiableMap(new LinkedHashMap<>(errores));
-    }
-
-    public String getCampo() {
-        return campo;
-    }
-
-    public Map<String, String> getErrores() {
-        return errores;
+        super(errores);
     }
 }

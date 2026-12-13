@@ -1,5 +1,6 @@
 package cl.ucn.app.main;
 
+import cl.ucn.app.config.ErrorHandlers;
 import cl.ucn.app.routes.AuthRoutes;
 import cl.ucn.app.routes.HomeRoutes;
 import cl.ucn.app.routes.TutoriaAdminRoutes;
@@ -9,6 +10,7 @@ import io.javalin.rendering.template.JavalinJte;
 import gg.jte.ContentType;
 import gg.jte.TemplateEngine;
 import gg.jte.resolve.ResourceCodeResolver;
+
 
 import java.nio.file.Paths;
 
@@ -42,6 +44,9 @@ public class Main {
             HomeRoutes.register(config);
             TutoriaAdminRoutes.register(config);
             TutoriaRoutes.register(config);
+
+            // 4. Manejo centralizado de errores
+            ErrorHandlers.register(config);
         });
 
         // PORT permite cambiar el puerto (en macOS el 7000 lo ocupa el Receptor AirPlay).

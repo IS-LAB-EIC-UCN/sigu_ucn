@@ -27,24 +27,6 @@ public class AdminTutoriasController {
         this.tutorService = tutorService;
     }
 
-    public void verificarAdministrador(Context ctx) {
-        String usuarioNombre = ctx.sessionAttribute("usuarioNombre");
-
-        if (usuarioNombre == null) {
-            ctx.redirect("/login");
-            ctx.skipRemainingHandlers();
-            return;
-        }
-
-        if (!"ADMIN".equals(ctx.sessionAttribute("usuarioRol"))) {
-            Map<String, Object> model = crearModelo(ctx, "Acceso restringido - SIGU-UCN");
-            model.put("mensaje", "Solo el administrador puede gestionar asignaturas y tutores.");
-            ctx.status(403);
-            ctx.render("tutorias/error.jte", model);
-            ctx.skipRemainingHandlers();
-        }
-    }
-
     public void listarAsignaturas(Context ctx) {
         Map<String, Object> model = crearModelo(ctx, "Asignaturas - SIGU-UCN");
         model.put("asignaturas", asignaturaService.listar());

@@ -1,8 +1,7 @@
 package cl.ucn.app.util;
 
+import cl.ucn.app.exception.ForbiddenException;
 import io.javalin.http.Context;
-
-import java.util.Map;
 
 public final class AuthMiddleware {
 
@@ -23,7 +22,7 @@ public final class AuthMiddleware {
             return;
         }
         if (!SessionUtil.esAdmin(ctx)) {
-            forbidden(ctx, "Solo el administrador puede acceder a esta sección.");
+            throw new ForbiddenException("Solo el administrador puede acceder a esta sección.");
         }
     }
 
@@ -34,14 +33,7 @@ public final class AuthMiddleware {
             return;
         }
         if (!SessionUtil.esTutor(ctx)) {
-            forbidden(ctx, "Solo los tutores habilitados pueden acceder a esta sección.");
+            throw new ForbiddenException("Solo los tutores habilitados pueden acceder a esta sección.");
         }
-    }
-
-    private static void forbidden(Context ctx, String mensaje) {
-        Map<String, Object> model = VistaUtil.modeloBase(ctx, "Acceso restringido - SIGU-UCN");
-        model.put("mensaje", mensaje);
-        ctx.status(403).render("tutorias/error.jte", model);
-        ctx.skipRemainingHandlers();
     }
 }

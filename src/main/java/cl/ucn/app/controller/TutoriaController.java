@@ -3,6 +3,7 @@ package cl.ucn.app.controller;
 import cl.ucn.app.dto.TutoriaDetalle;
 import cl.ucn.app.dto.TutoriaFiltro;
 import cl.ucn.app.dto.TutoriaForm;
+import cl.ucn.app.exception.ForbiddenException;
 import cl.ucn.app.model.Tutoria;
 import cl.ucn.app.repository.AsignaturaRepository;
 import cl.ucn.app.repository.AsignaturaRepositoryImpl;
@@ -40,13 +41,6 @@ public class TutoriaController {
         this.tutorRepository = tutorRepository;
     }
 
-    public void verificarSesion(Context ctx) {
-        if (ctx.sessionAttribute("usuarioId") == null) {
-            ctx.redirect("/login");
-            ctx.skipRemainingHandlers();
-        }
-    }
-
     public void listar(Context ctx) {
         Long usuarioId = ctx.sessionAttribute("usuarioId");
         TutoriaFiltro filtro = TutoriaFiltro.desde(
@@ -68,28 +62,19 @@ public class TutoriaController {
         Long usuarioId = ctx.sessionAttribute("usuarioId");
         Long id = leerId(ctx);
 
-        try {
-            TutoriaDetalle tutoria = tutoriaService.buscarDetalle(id);
+        TutoriaDetalle tutoria = tutoriaService.buscarDetalle(id);
 
-            Map<String, Object> model = crearModelo(ctx, "Detalle de tutoría - SIGU-UCN");
-            model.put("tutoria", tutoria);
-            model.put("yaReservada", reservaService.tieneReservaActiva(usuarioId, id));
-            model.put("mensaje", ctx.consumeSessionAttribute(MENSAJE));
-            model.put("error", ctx.consumeSessionAttribute(ERROR));
-            ctx.render("tutorias/detalle.jte", model);
-        } catch (TutoriaValidacionException e) {
-            mostrarErrorGeneral(ctx, 404, e.getMessage());
-        }
+        Map<String, Object> model = crearModelo(ctx, "Detalle de tutoría - SIGU-UCN");
+        model.put("tutoria", tutoria);
+        model.put("yaReservada", reservaService.tieneReservaActiva(usuarioId, id));
+        model.put("mensaje", ctx.consumeSessionAttribute(MENSAJE));
+        model.put("error", ctx.consumeSessionAttribute(ERROR));
+        ctx.render("tutorias/detalle.jte", model);
     }
 
     public void mostrarPublicar(Context ctx) {
         Long usuarioId = ctx.sessionAttribute("usuarioId");
-
-        try {
-            mostrarFormularioPublicar(ctx, usuarioId, TutoriaForm.vacio(), Map.of());
-        } catch (TutoriaValidacionException e) {
-            mostrarErrorGeneral(ctx, 403, e.getMessage());
-        }
+        mostrarFormularioPublicar(ctx, usuarioId, TutoriaForm.vacio(), Map.of());
     }
 
     public void publicar(Context ctx) {
@@ -111,15 +96,12 @@ public class TutoriaController {
             ctx.redirect(RUTA_LISTADO);
         } catch (TutoriaValidacionException e) {
             if (e.getErrores().isEmpty()) {
-                mostrarErrorGeneral(ctx, 403, e.getMessage());
-                return;
+                // Errores de negocio sin campo asociado (sin perfil de tutor, tutor no certificado):
+                // se mantiene la semántica 403 que ya tenía el módulo.
+                throw new ForbiddenException(e.getMessage());
             }
             ctx.status(400);
-            try {
-                mostrarFormularioPublicar(ctx, usuarioId, form, e.getErrores());
-            } catch (TutoriaValidacionException sinPerfil) {
-                mostrarErrorGeneral(ctx, 403, sinPerfil.getMessage());
-            }
+            mostrarFormularioPublicar(ctx, usuarioId, form, e.getErrores());
         }
     }
 
@@ -143,13 +125,6 @@ public class TutoriaController {
         model.put("asignaturas", tutoriaService.asignaturasCertificadas(usuarioId));
         model.put("errores", errores);
         ctx.render("tutorias/publicar.jte", model);
-    }
-
-    private void mostrarErrorGeneral(Context ctx, int estado, String mensaje) {
-        Map<String, Object> model = crearModelo(ctx, "Acceso restringido - SIGU-UCN");
-        model.put("mensaje", mensaje);
-        ctx.status(estado);
-        ctx.render("tutorias/error.jte", model);
     }
 
     private Long leerId(Context ctx) {
