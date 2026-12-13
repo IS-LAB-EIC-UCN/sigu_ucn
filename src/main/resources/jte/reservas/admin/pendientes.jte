@@ -16,7 +16,6 @@ title = title,
 usuarioNombre = usuarioNombre,
 content = @`
     <style>
-        .alert-success { background: #e6f6ea; color: #1d6b32; border: 1px solid #b7e0c2; padding: 10px; border-radius: 8px; margin-bottom: 16px; }
         .tabla-admin { width: 100%; border-collapse: collapse; background: white; border-radius: 12px; overflow: hidden; }
         .tabla-admin th, .tabla-admin td { padding: 10px 14px; text-align: left; border-bottom: 1px solid #e2e7ef; vertical-align: top; }
         .tabla-admin th { background: #eef2f9; }

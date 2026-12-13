@@ -16,7 +16,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Controlador del panel de administración para aprobar o rechazar reservas pendientes (HU-02, RF-07).
+ * Controlador del panel de administración para aprobar o rechazar reservas
+ * pendientes (HU-02, RF-07).
  */
 public class AdminReservasController {
 
@@ -33,24 +34,62 @@ public class AdminReservasController {
         this.espacioService = espacioService;
     }
 
-    /** RF-08 / RN-06: reservas de todos los usuarios, filtrables por sala, fecha y estado. Solo ADMIN. */
+    /**
+     * RF-08 / RN-06: reservas de todos los usuarios, filtrables por sala, fecha y
+     * estado. Solo ADMIN.
+     */
     public void listarTodas(Context ctx) {
         if (!verificarAdmin(ctx)) {
             return;
         }
-        Long salaId = parsearLong(ctx.queryParam("sala"));
-        LocalDate fecha = parsearFecha(ctx.queryParam("fecha"));
-        String estado = parsearEstado(ctx.queryParam("estado"));
+
         Map<String, Object> model = new HashMap<>();
+
         model.put("title", "Todas las reservas - SIGU-UCN");
         model.put("usuarioNombre", ctx.sessionAttribute("usuarioNombre"));
-        model.put("reservas", adminReservaService.listarTodas(salaId, fecha, estado));
-        model.put("salas", espacioService.listarDisponibles());
         model.put("estados", ESTADOS);
+        model.put("esAdmin", true);
+        model.put("error", "");
+
+        Long salaId = null;
+        LocalDate fecha = null;
+        String estado = null;
+
+        try {
+            salaId = parsearLong(ctx.queryParam("sala"));
+            fecha = parsearFecha(ctx.queryParam("fecha"));
+            estado = parsearEstado(ctx.queryParam("estado"));
+
+            model.put("reservas",
+                    adminReservaService.listarTodas(salaId, fecha, estado));
+
+        } catch (ReservaException e) {
+            model.put("reservas", List.of());
+            model.put("error", e.getMessage());
+
+        } catch (RuntimeException e) {
+            log.error("Error inesperado al consultar el historial administrativo", e);
+
+            model.put("reservas", List.of());
+            model.put("error",
+                    "No fue posible consultar las reservas. Intente nuevamente.");
+        }
+
+        try {
+            model.put("salas", espacioService.listarDisponibles());
+
+        } catch (RuntimeException e) {
+            log.error("Error inesperado al listar salas", e);
+
+            model.put("salas", List.of());
+            model.put("error",
+                    "No fue posible cargar las salas. Intente nuevamente.");
+        }
+
         model.put("salaSeleccionada", salaId == null ? "" : String.valueOf(salaId));
         model.put("fechaSeleccionada", fecha == null ? "" : fecha.toString());
         model.put("estadoSeleccionado", estado == null ? "" : estado);
-        model.put("esAdmin", true);
+
         ctx.render("reservas/admin/todas.jte", model);
     }
 
@@ -58,15 +97,28 @@ public class AdminReservasController {
         if (!verificarAdmin(ctx)) {
             return;
         }
-        List<Reserva> pendientes = adminReservaService.listarPendientes();
+
         Map<String, Object> model = new HashMap<>();
+
         model.put("title", "Reservas pendientes - SIGU-UCN");
         model.put("usuarioNombre", ctx.sessionAttribute("usuarioNombre"));
-        model.put("reservas", pendientes);
         model.put("mensaje", consumirFlash(ctx, "flashMensaje"));
         model.put("error", consumirFlash(ctx, "flashError"));
-
         model.put("esAdmin", true);
+
+        try {
+            List<Reserva> pendientes = adminReservaService.listarPendientes();
+
+            model.put("reservas", pendientes);
+
+        } catch (RuntimeException e) {
+            log.error("Error inesperado al consultar reservas pendientes", e);
+
+            model.put("reservas", List.of());
+            model.put("error",
+                    "No fue posible consultar las reservas pendientes. Intente nuevamente.");
+        }
+
         ctx.render("reservas/admin/pendientes.jte", model);
     }
 
@@ -74,18 +126,32 @@ public class AdminReservasController {
         if (!verificarAdmin(ctx)) {
             return;
         }
+
         try {
             Long reservaId = Long.valueOf(ctx.pathParam("id"));
+
+            if (reservaId <= 0) {
+                throw new NumberFormatException();
+            }
+
             adminReservaService.aprobar(reservaId);
             ctx.sessionAttribute("flashMensaje", "Reserva aprobada.");
+
         } catch (NumberFormatException e) {
-            ctx.sessionAttribute("flashError", "Identificador de reserva inválido.");
+            ctx.sessionAttribute("flashError",
+                    "Identificador de reserva inválido.");
+
         } catch (ReservaException e) {
             ctx.sessionAttribute("flashError", e.getMessage());
+
         } catch (Exception e) {
-            log.error("Error inesperado al aprobar la reserva {}", ctx.pathParam("id"), e);
-            ctx.sessionAttribute("flashError", "Ocurrió un error inesperado. Intente nuevamente.");
+            log.error("Error inesperado al aprobar la reserva {}",
+                    ctx.pathParam("id"), e);
+
+            ctx.sessionAttribute("flashError",
+                    "Ocurrió un error inesperado. Intente nuevamente.");
         }
+
         ctx.redirect(RUTA_PENDIENTES);
     }
 
@@ -93,19 +159,34 @@ public class AdminReservasController {
         if (!verificarAdmin(ctx)) {
             return;
         }
+
         try {
             Long reservaId = Long.valueOf(ctx.pathParam("id"));
+
+            if (reservaId <= 0) {
+                throw new NumberFormatException();
+            }
+
             String motivo = ctx.formParam("motivo");
+
             adminReservaService.rechazar(reservaId, motivo);
             ctx.sessionAttribute("flashMensaje", "Reserva rechazada.");
+
         } catch (NumberFormatException e) {
-            ctx.sessionAttribute("flashError", "Identificador de reserva inválido.");
+            ctx.sessionAttribute("flashError",
+                    "Identificador de reserva inválido.");
+
         } catch (ReservaException e) {
             ctx.sessionAttribute("flashError", e.getMessage());
+
         } catch (Exception e) {
-            log.error("Error inesperado al rechazar la reserva {}", ctx.pathParam("id"), e);
-            ctx.sessionAttribute("flashError", "Ocurrió un error inesperado. Intente nuevamente.");
+            log.error("Error inesperado al rechazar la reserva {}",
+                    ctx.pathParam("id"), e);
+
+            ctx.sessionAttribute("flashError",
+                    "Ocurrió un error inesperado. Intente nuevamente.");
         }
+
         ctx.redirect(RUTA_PENDIENTES);
     }
 
@@ -131,10 +212,19 @@ public class AdminReservasController {
         if (valor == null || valor.isBlank()) {
             return null;
         }
+
         try {
-            return Long.valueOf(valor.trim());
+            Long id = Long.valueOf(valor.trim());
+
+            if (id <= 0) {
+                throw new NumberFormatException();
+            }
+
+            return id;
+
         } catch (NumberFormatException e) {
-            return null;
+            throw new ReservaException(
+                    "El identificador de la sala no es válido.");
         }
     }
 
@@ -142,15 +232,27 @@ public class AdminReservasController {
         if (valor == null || valor.isBlank()) {
             return null;
         }
+
         try {
             return LocalDate.parse(valor.trim());
+
         } catch (DateTimeParseException e) {
-            return null;
+            throw new ReservaException(
+                    "La fecha ingresada no es válida.");
         }
     }
 
     private String parsearEstado(String valor) {
-        return valor != null && ESTADOS.contains(valor) ? valor : null;
+        if (valor == null || valor.isBlank()) {
+            return null;
+        }
+
+        if (!ESTADOS.contains(valor.trim())) {
+            throw new ReservaException(
+                    "El estado seleccionado no es válido.");
+        }
+
+        return valor.trim();
     }
 
     private String consumirFlash(Context ctx, String clave) {
@@ -158,4 +260,5 @@ public class AdminReservasController {
         ctx.sessionAttribute(clave, null);
         return valor == null ? "" : valor;
     }
+
 }

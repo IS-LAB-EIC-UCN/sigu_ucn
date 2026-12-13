@@ -5,23 +5,35 @@ import cl.ucn.app.model.Reserva;
 import cl.ucn.app.repository.ReservaRepository;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.Clock;
 import java.util.List;
 import java.util.Objects;
 
 /**
- * Servicio de administración para revisar, aprobar y rechazar reservas pendientes (HU-02, RF-07).
+ * Servicio de administración para revisar, aprobar y rechazar reservas
+ * pendientes (HU-02, RF-07).
  */
 public class AdminReservaService {
 
     private static final int LONGITUD_MAXIMA_MOTIVO = 255;
 
     private final ReservaRepository reservaRepository;
+    private final Clock reloj;
 
     public AdminReservaService(ReservaRepository reservaRepository) {
-        this.reservaRepository = Objects.requireNonNull(reservaRepository);
+        this(reservaRepository, Clock.systemDefaultZone());
     }
 
-    /** RF-08 / RN-06: todas las reservas, con filtros opcionales por sala, fecha y estado. */
+    public AdminReservaService(ReservaRepository reservaRepository, Clock reloj) {
+        this.reservaRepository = Objects.requireNonNull(reservaRepository);
+        this.reloj = Objects.requireNonNull(reloj);
+    }
+
+    /**
+     * RF-08 / RN-06: todas las reservas, con filtros opcionales por sala, fecha y
+     * estado.
+     */
     public List<Reserva> listarTodas(Long espacioId, LocalDate fecha, String estado) {
         return reservaRepository.buscarTodas(espacioId, fecha, estado);
     }
@@ -31,21 +43,32 @@ public class AdminReservaService {
     }
 
     public Reserva aprobar(Long reservaId) {
-        if (reservaId == null) {
+        if (reservaId == null || reservaId <= 0) {
             throw new ReservaException("La reserva no existe.");
         }
+
         Reserva reserva = reservaRepository.buscarPorId(reservaId);
+
         if (reserva == null) {
             throw new ReservaException("La reserva no existe.");
         }
+
+        if (reserva.haComenzado(LocalDateTime.now(reloj))) {
+            throw new ReservaException(
+                    "No se puede aprobar una reserva que ya comenzó.");
+        }
+
         try {
             reserva.aprobar();
+
         } catch (TransicionEstadoInvalidaException e) {
             throw new ReservaException(
                     "Solo se pueden aprobar reservas en estado PENDIENTE; la reserva está "
                             + reserva.getEstado() + ".");
         }
+
         reservaRepository.actualizar(reserva);
+
         return reserva;
     }
 

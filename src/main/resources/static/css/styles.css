@@ -70,6 +70,15 @@ body {
     margin-bottom: 16px;
 }
 
+.alert-success {
+    background: #e6f6ea;
+    color: #1d6b32;
+    border: 1px solid #b7e0c2;
+    padding: 10px;
+    border-radius: 8px;
+    margin-bottom: 16px;
+}
+
 .demo-box {
     margin-top: 18px;
     font-size: 0.95rem;

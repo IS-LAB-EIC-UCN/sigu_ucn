@@ -13,6 +13,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -28,19 +31,21 @@ import static org.mockito.Mockito.when;
 class AdminReservaServiceTest {
 
     private static final Long RESERVA_ID = 10L;
-
+    private static final Clock RELOJ = Clock.fixed(
+            Instant.parse("2026-12-13T15:00:00Z"),
+            ZoneId.of("America/Santiago"));
     @Mock
     private ReservaRepository reservaRepository;
     private AdminReservaService servicio;
 
     @BeforeEach
     void preparar() {
-        servicio = new AdminReservaService(reservaRepository);
+        servicio = new AdminReservaService(reservaRepository, RELOJ);
     }
 
     private Reserva reservaEnEstado(EstadoReserva estado) {
         Reserva r = new Reserva(
-                LocalDate.now().plusDays(15),
+                LocalDate.now(RELOJ).plusDays(15),
                 LocalTime.NOON,
                 LocalTime.NOON.plusHours(1),
                 "Actividad académica",
@@ -49,8 +54,9 @@ class AdminReservaServiceTest {
         switch (estado) {
             case APROBADA -> r.aprobar();
             case RECHAZADA -> r.rechazar("Motivo previo");
-            case CANCELADA -> r.cancelar(LocalDateTime.now());
-            case PENDIENTE -> { }
+            case CANCELADA -> r.cancelar(LocalDateTime.now(RELOJ));
+            case PENDIENTE -> {
+            }
         }
         return r;
     }
@@ -124,9 +130,8 @@ class AdminReservaServiceTest {
 
         assertEquals(EstadoReserva.RECHAZADA, resultado.getEstado());
         assertEquals("Sala en mantención", resultado.getMotivoRechazo());
-        verify(reservaRepository).actualizar(argThat(r ->
-                r.getEstado() == EstadoReserva.RECHAZADA
-                        && "Sala en mantención".equals(r.getMotivoRechazo())));
+        verify(reservaRepository).actualizar(argThat(r -> r.getEstado() == EstadoReserva.RECHAZADA
+                && "Sala en mantención".equals(r.getMotivoRechazo())));
     }
 
     @Test
@@ -187,5 +192,71 @@ class AdminReservaServiceTest {
 
         assertEquals(filtradas, servicio.listarTodas(2L, fecha, "PENDIENTE"));
         verify(reservaRepository).buscarTodas(2L, fecha, "PENDIENTE");
+    }
+
+    @Test
+    void aprobarReservaQueYaComenzoLanzaExcepcionYNoActualiza() {
+        Reserva reserva = new Reserva(
+                LocalDate.now(RELOJ),
+                LocalTime.now(RELOJ).minusHours(1),
+                LocalTime.now(RELOJ).plusHours(1),
+                "Actividad académica",
+                new Usuario(),
+                null);
+
+        when(reservaRepository.buscarPorId(RESERVA_ID))
+                .thenReturn(reserva);
+
+        ReservaException error = assertThrows(
+                ReservaException.class,
+                () -> servicio.aprobar(RESERVA_ID));
+
+        assertEquals(
+                "No se puede aprobar una reserva que ya comenzó.",
+                error.getMessage());
+
+        assertEquals(EstadoReserva.PENDIENTE, reserva.getEstado());
+
+        verify(reservaRepository, never()).actualizar(any());
+    }
+
+    @Test
+    void aprobarReservaQueComienzaAhoraLanzaExcepcion() {
+        Reserva reserva = new Reserva(
+                LocalDate.now(RELOJ),
+                LocalTime.now(RELOJ),
+                LocalTime.now(RELOJ).plusHours(1),
+                "Actividad académica",
+                new Usuario(),
+                null);
+
+        when(reservaRepository.buscarPorId(RESERVA_ID))
+                .thenReturn(reserva);
+
+        assertThrows(
+                ReservaException.class,
+                () -> servicio.aprobar(RESERVA_ID));
+
+        assertEquals(EstadoReserva.PENDIENTE, reserva.getEstado());
+
+        verify(reservaRepository, never()).actualizar(any());
+    }
+
+    @Test
+    void aprobarReservaConIdNegativoLanzaExcepcion() {
+        assertThrows(
+                ReservaException.class,
+                () -> servicio.aprobar(-1L));
+
+        verifyNoInteractions(reservaRepository);
+    }
+
+    @Test
+    void aprobarReservaConIdCeroLanzaExcepcion() {
+        assertThrows(
+                ReservaException.class,
+                () -> servicio.aprobar(0L));
+
+        verifyNoInteractions(reservaRepository);
     }
 }

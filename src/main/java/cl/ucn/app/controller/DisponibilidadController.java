@@ -14,6 +14,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.List;
 import java.util.Objects;
 
 public class DisponibilidadController {
@@ -24,7 +25,7 @@ public class DisponibilidadController {
     private final EspacioRepository espacioRepository;
 
     public DisponibilidadController(DisponibilidadService disponibilidadService,
-                                    EspacioRepository espacioRepository) {
+            EspacioRepository espacioRepository) {
         this.disponibilidadService = Objects.requireNonNull(disponibilidadService);
         this.espacioRepository = Objects.requireNonNull(espacioRepository);
     }
@@ -49,8 +50,14 @@ public class DisponibilidadController {
         if (salaParam != null && !salaParam.isBlank()) {
             try {
                 salaId = Long.valueOf(salaParam.trim());
+
+                if (salaId <= 0) {
+                    throw new NumberFormatException();
+                }
+
             } catch (NumberFormatException e) {
-                error = "Fecha o sala inválida.";
+                salaId = null;
+                error = "El identificador de la sala no es válido.";
                 parametrosValidos = false;
             }
         }
@@ -59,7 +66,7 @@ public class DisponibilidadController {
             try {
                 fecha = LocalDate.parse(fechaParam.trim());
             } catch (DateTimeParseException e) {
-                error = "Fecha o sala inválida.";
+                error = "La fecha ingresada no es válida.";
                 parametrosValidos = false;
             }
         }
@@ -78,7 +85,18 @@ public class DisponibilidadController {
         Map<String, Object> model = new HashMap<>();
         model.put("title", "Disponibilidad de salas - SIGU-UCN");
         model.put("usuarioNombre", usuarioNombre);
-        model.put("salas", espacioRepository.findDisponibles());
+
+        try {
+            model.put("salas", espacioRepository.findDisponibles());
+
+        } catch (RuntimeException e) {
+            log.error("Error inesperado al listar las salas disponibles", e);
+
+            model.put("salas", List.of());
+            disponibilidad = null;
+            error = "No fue posible cargar las salas. Intente nuevamente.";
+        }
+
         model.put("salaId", salaId);
         model.put("fecha", fecha);
         model.put("disponibilidad", disponibilidad);

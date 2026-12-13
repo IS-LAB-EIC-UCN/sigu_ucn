@@ -12,13 +12,13 @@
 @param String fechaSeleccionada
 @param String estadoSeleccionado
 @param boolean esAdmin
+@param String error = ""
 
 @template.layout.main(
 title = title,
 usuarioNombre = usuarioNombre,
 content = @`
     <style>
-        .alert-success { background: #e6f6ea; color: #1d6b32; border: 1px solid #b7e0c2; padding: 10px; border-radius: 8px; margin-bottom: 16px; }
         .filtros { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; background: white; padding: 16px; border-radius: 12px; margin: 16px 0; }
         .filtros .form-group { margin-bottom: 0; }
         .filtros select, .filtros input { padding: 10px 12px; border: 1px solid #c9d2df; border-radius: 8px; }
@@ -39,6 +39,11 @@ content = @`
         <h1>Todas las reservas</h1>
         @template.reservas.nav(esAdmin = esAdmin, activo = "todas")
 
+        @if(error != null && !error.isBlank())
+            <div class="alert-error" role="alert">
+             ${error}
+         </div>
+        @endif
 
         <form class="filtros" method="get" action="/reservas/admin/todas">
             <div class="form-group">
@@ -71,7 +76,10 @@ content = @`
         </form>
 
         @if(reservas.isEmpty())
-            <p>No se encontraron reservas con los filtros indicados.</p>
+            @if(error == null || error.isBlank())
+                <p>No se encontraron reservas con los filtros indicados.</p>
+            @endif
+
         @else
             <table class="tabla-reservas">
                 <thead>

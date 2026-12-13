@@ -22,7 +22,6 @@ title = title,
 usuarioNombre = usuarioNombre,
 content = @`
     <style>
-        .alert-success { background: #e6f6ea; color: #1d6b32; border: 1px solid #b7e0c2; padding: 10px; border-radius: 8px; margin-bottom: 16px; }
         .filtros { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; background: white; padding: 16px; border-radius: 12px; margin: 16px 0; }
         .filtros .form-group { margin-bottom: 0; }
         .filtros select, .filtros input { padding: 10px 12px; border: 1px solid #c9d2df; border-radius: 8px; }
