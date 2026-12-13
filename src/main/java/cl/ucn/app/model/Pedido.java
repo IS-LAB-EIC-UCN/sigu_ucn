@@ -71,6 +71,14 @@ public class Pedido {
         this.estado = estado;
     }
 
+    public boolean esVenta() {
+        return "ENTREGADO".equals(estado) || "PAGADO".equals(estado);
+    }
+
+    public boolean estaFinalizado() {
+        return esVenta() || "ANULADO".equals(estado);
+    }
+
     public Usuario getUsuario() {
         return usuario;
     }

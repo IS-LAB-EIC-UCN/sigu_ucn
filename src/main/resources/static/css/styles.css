@@ -422,7 +422,8 @@ body {
     color: #3730a3;
 }
 
-.estado-entregado {
+.estado-entregado,
+.estado-pagado {
     background: #dcfce7;
     color: #166534;
 }

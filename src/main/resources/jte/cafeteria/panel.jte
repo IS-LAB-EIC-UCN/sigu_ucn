@@ -71,7 +71,7 @@ content = @`
             <div class="info-card">
                 <span class="caf-kpi-label">Pedidos Activos</span>
                 <div class="caf-kpi-value">
-                    ${pedidos.stream().filter(p -> !"ENTREGADO".equals(p.getEstado()) && !"ANULADO".equals(p.getEstado())).count()}
+                    ${pedidos.stream().filter(p -> !p.estaFinalizado()).count()}
                 </div>
             </div>
             <div class="info-card">
@@ -209,14 +209,14 @@ content = @`
                                                 </form>
                                             @endif
 
-                                            @if(puedePedidos && !pe.getEstado().equals("ENTREGADO") && !pe.getEstado().equals("ANULADO"))
+                                            @if(puedePedidos && !pe.estaFinalizado())
                                                 <form method="post" action="/cafeteria/pedidos/${pe.getId()}/anular" class="caf-inline"
                                                       onsubmit="return confirm('¿Seguro que desea anular el pedido #${pe.getId()}?');">
                                                     <button type="submit" class="caf-btn caf-btn-sm caf-btn-danger">Anular</button>
                                                 </form>
                                             @endif
 
-                                            @if(pe.getEstado().equals("ENTREGADO") || pe.getEstado().equals("ANULADO"))
+                                            @if(pe.estaFinalizado())
                                                 <span class="caf-muted">Finalizado</span>
                                             @endif
                                         </div>
@@ -326,6 +326,7 @@ content = @`
         @if(puedeVentas)
             <div id="sec-ventas" class="caf-card">
                 <h2>Ventas por rango de fechas</h2>
+                <p class="caf-muted">Solo se incluyen pedidos entregados o pagados, según la fecha de creación del pedido.</p>
                 <form method="get" action="/cafeteria/ventas" class="caf-inline">
                     <label>Desde <input type="date" name="desde" value="${desde}" class="caf-input" required></label>
                     <label>Hasta <input type="date" name="hasta" value="${hasta}" class="caf-input" required></label>
