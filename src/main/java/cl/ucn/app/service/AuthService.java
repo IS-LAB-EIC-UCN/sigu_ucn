@@ -3,7 +3,6 @@ package cl.ucn.app.service;
 import cl.ucn.app.model.Usuario;
 import cl.ucn.app.repository.UsuarioRepository;
 import cl.ucn.app.security.PasswordHasher;
-import cl.ucn.app.security.Pbkdf2PasswordHasher;
 
 import java.util.Objects;
 
@@ -11,10 +10,6 @@ public class AuthService {
 
     private final UsuarioRepository usuarioRepository;
     private final PasswordHasher passwordHasher;
-
-    public AuthService() {
-        this(new UsuarioRepository(), new Pbkdf2PasswordHasher());
-    }
 
     /** Constructor con dependencias explícitas (DIP), usado también en las pruebas. */
     public AuthService(UsuarioRepository usuarioRepository, PasswordHasher passwordHasher) {

@@ -1,7 +1,8 @@
 package cl.ucn.app.routes;
 
 import cl.ucn.app.controller.RegistroController;
-import cl.ucn.app.repository.RolRepository;
+import cl.ucn.app.repository.JpaRolRepository;
+import cl.ucn.app.repository.JpaUsuarioRepository;
 import cl.ucn.app.repository.UsuarioRepository;
 import cl.ucn.app.security.Pbkdf2PasswordHasher;
 import cl.ucn.app.service.RegistroService;
@@ -19,8 +20,8 @@ public final class RegistroRoutes {
 
     public static void register(JavalinConfig config) {
         RegistroService registroService = new RegistroService(
-                new UsuarioRepository(),
-                new RolRepository(),
+                new JpaUsuarioRepository(),
+                new JpaRolRepository(),
                 new Pbkdf2PasswordHasher(),
                 dominiosPermitidos());
         RegistroController controller = new RegistroController(registroService);
