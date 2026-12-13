@@ -4,6 +4,7 @@ import cl.ucn.app.model.soporte.Ticket;
 import cl.ucn.app.model.soporte.PrioridadTicket;
 import cl.ucn.app.model.soporte.ComentarioDetalle;
 import cl.ucn.app.model.soporte.HistorialDetalle;
+import cl.ucn.app.model.soporte.EstadoTicket;
 
 import java.util.List;
 
@@ -33,4 +34,6 @@ public interface TicketRepository {
     ComentarioDetalle agregarComentario(Long ticketId, String contenido, Long usuarioId);
 
     List<HistorialDetalle> listarHistorial(Long ticketId, Long usuarioId);
+
+    List<Ticket> filtrar(Long usuarioId, EstadoTicket estado, PrioridadTicket prioridad, Long tecnicoId);
 }

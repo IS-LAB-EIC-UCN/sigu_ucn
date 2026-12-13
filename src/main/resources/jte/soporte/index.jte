@@ -9,6 +9,7 @@
     usuarioNombre = usuarioNombre,
     content = @`
         <section class="dashboard">
+            <input type="hidden" name="csrfToken" value="${csrfToken}">
             <h1>Gestión de tickets de soporte</h1>
             <p>
                 Registre y consulte sus solicitudes
@@ -16,6 +17,7 @@
             </p>
 
             <div class="card-grid">
+                @if(!esAdmin && !esTecnico)
                 <div class="info-card">
                     <h3>Crear nuevo ticket</h3>
 
@@ -42,16 +44,22 @@
                         <p id="mensajeTicket" role="status" aria-live="polite"></p>
                     </form>
                 </div>
-
+                @else
+                <div class="info-card">
+                    <h3>Crear nuevo ticket</h3>
+                    <p>Solo los usuarios solicitantes pueden registrar tickets.</p>
+                </div>
+                @endif
                 <div class="info-card">
                     <h3>Tickets registrados</h3>
-                    <p>
-                        La consulta general de tickets
-                        se incorporará en HU10.
-                    </p>
+                    <label>Estado <select id="filtroEstado"><option value="">Todos</option><option>CREADO</option><option>ASIGNADO</option><option>EN_RESOLUCION</option><option>CERRADO</option></select></label>
+                    <label>Prioridad <select id="filtroPrioridad"><option value="">Todas</option><option>BAJA</option><option>MEDIA</option><option>ALTA</option><option>URGENTE</option></select></label>
+                    <label>Técnico ID <input id="filtroTecnico" type="number" min="1"></label>
+                    <button id="btnFiltrarTickets" type="button" class="primary-btn" style="background:#1f3b73;color:white;">Filtrar</button>
+                    <p id="mensajeFiltros" role="status"></p>
+                    <div id="listaTicketsFiltrados" aria-live="polite"></div>
                 </div>
             </div>
-
 
             @if(esAdmin)
             <div class="info-card" style="margin-top:24px;">

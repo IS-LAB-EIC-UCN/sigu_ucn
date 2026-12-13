@@ -38,6 +38,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const mensajeComentario = document.getElementById("mensajeComentario");
     const btnVerHistorial = document.getElementById("btnVerHistorial");
     const listaHistorial = document.getElementById("listaHistorial");
+    const btnFiltrarTickets = document.getElementById("btnFiltrarTickets");
+    const listaTicketsFiltrados = document.getElementById("listaTicketsFiltrados");
+    const mensajeFiltros = document.getElementById("mensajeFiltros");
     const formUsuario = document.getElementById("formUsuario");
     const mensajeUsuario = document.getElementById("mensajeUsuario");
     let ticketsParaComentarios = [];
@@ -45,7 +48,7 @@ document.addEventListener("DOMContentLoaded", () => {
     let versionTicketsComentarios = 0;
     let enviandoComentario = false;
 
-    const csrf = formulario ?.querySelector('[name="csrfToken"]')?.value;
+    const csrf = document.querySelector('[name="csrfToken"]')?.value;
 
     async function peticion(url, opciones = {}) {
         const respuesta = await fetch(url, {
@@ -287,6 +290,26 @@ document.addEventListener("DOMContentLoaded", () => {
         } catch (error) { informar(mensajeComentario, error.message, true); }
     });
 
+    btnFiltrarTickets?.addEventListener("click", async () => {
+        const parametros = new URLSearchParams();
+        const estado = document.getElementById("filtroEstado").value;
+        const prioridad = document.getElementById("filtroPrioridad").value;
+        const tecnicoId = document.getElementById("filtroTecnico").value;
+        if (estado) parametros.set("estado", estado);
+        if (prioridad) parametros.set("prioridad", prioridad);
+        if (tecnicoId) parametros.set("tecnicoId", tecnicoId);
+        listaTicketsFiltrados.replaceChildren();
+        try {
+            const resultado = await peticion(`/api/soporte/tickets?${parametros}`);
+            if (!resultado.datos.length) return informar(mensajeFiltros, "No hay tickets con esos filtros.");
+            informar(mensajeFiltros, `${resultado.datos.length} ticket(s).`);
+            resultado.datos.forEach(ticket => {
+                const item = document.createElement("p");
+                item.textContent = `#${ticket.id} — ${ticket.titulo} | ${ticket.estado} | ${ticket.prioridad}`;
+                listaTicketsFiltrados.append(item);
+            });
+        } catch (error) { informar(mensajeFiltros, error.message, true); }
+    });
 
     formUsuario?.addEventListener("submit", async evento => {
         evento.preventDefault();

@@ -231,6 +231,26 @@ public class JpaTicketRepository implements TicketRepository {
         } finally { em.close(); }
     }
 
+    @Override
+    public List<Ticket> filtrar(Long usuarioId, EstadoTicket estado, PrioridadTicket prioridad, Long tecnicoId) {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            Usuario actor = buscarUsuarioActivo(em, usuarioId);
+            boolean admin = RolesSoporte.esAdministrador(actor);
+            boolean tecnico = RolesSoporte.esTecnico(actor);
+            return em.createQuery("SELECT DISTINCT t FROM Ticket t " +
+                            "LEFT JOIN FETCH t.categoria LEFT JOIN FETCH t.tecnicoAsignado ta " +
+                            "WHERE (:admin = true OR t.usuario.id = :actorId OR (:tecnico = true AND ta.id = :actorId)) " +
+                            "AND (:estado IS NULL OR t.estado = :estado) " +
+                            "AND (:prioridad IS NULL OR t.prioridad = :prioridad) " +
+                            "AND (:tecnicoId IS NULL OR ta.id = :tecnicoId) " +
+                            "ORDER BY t.fechaCreacion DESC, t.id DESC", Ticket.class)
+                    .setParameter("admin", admin).setParameter("tecnico", tecnico)
+                    .setParameter("actorId", usuarioId).setParameter("estado", estado)
+                    .setParameter("prioridad", prioridad).setParameter("tecnicoId", tecnicoId)
+                    .getResultList();
+        } finally { em.close(); }
+    }
 
     private Usuario buscarUsuarioActivo(EntityManager em, Long usuarioId) {
         Usuario actor = em.find(Usuario.class, usuarioId);

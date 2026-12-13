@@ -1,6 +1,7 @@
 package cl.ucn.app.controller.soporte;
 
 import cl.ucn.app.model.soporte.TecnicoDisponible;
+import cl.ucn.app.model.soporte.EstadoTicket;
 import cl.ucn.app.model.soporte.Ticket;
 import cl.ucn.app.model.soporte.PrioridadTicket;
 import cl.ucn.app.service.soporte.TicketService;
@@ -233,6 +234,15 @@ public class SoporteController {
                 ticketService.listarHistorial(leerId(ctx), ctx.sessionAttribute("usuarioId"))));
     }
 
+    public void filtrarTickets(Context ctx) {
+        if (!validarSesion(ctx)) return;
+        ejecutar(ctx, () -> {
+            Long tecnicoId = leerLongOpcional(ctx.queryParam("tecnicoId"), "Técnico");
+            responderOk(ctx, "Tickets filtrados.", resumen(ticketService.filtrar(
+                    ctx.sessionAttribute("usuarioId"), leerEnum(ctx.queryParam("estado"), EstadoTicket.class),
+                    leerEnum(ctx.queryParam("prioridad"), PrioridadTicket.class), tecnicoId)));
+        });
+    }
 
     public void registrarUsuario(Context ctx) {
         if (!validarSesion(ctx) || !validarCsrf(ctx, ctx.header("X-CSRF-Token"))) return;
@@ -249,6 +259,18 @@ public class SoporteController {
 
     record ComentarioRequest(String contenido) {}
     record UsuarioRequest(String rut, String nombre, String correo, String password, String rol) {}
+
+    private <E extends Enum<E>> E leerEnum(String valor, Class<E> tipo) {
+        if (valor == null || valor.isBlank()) return null;
+        try { return Enum.valueOf(tipo, valor.trim().toUpperCase(java.util.Locale.ROOT)); }
+        catch (IllegalArgumentException e) { throw new IllegalArgumentException("Filtro " + tipo.getSimpleName() + " no válido."); }
+    }
+
+    private Long leerLongOpcional(String valor, String campo) {
+        if (valor == null || valor.isBlank()) return null;
+        try { return Long.parseLong(valor); }
+        catch (NumberFormatException e) { throw new IllegalArgumentException(campo + " no válido."); }
+    }
 
     private PrioridadTicket leerPrioridad(String valor) {
         if (valor == null || valor.isBlank()) {

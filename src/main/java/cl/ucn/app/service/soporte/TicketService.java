@@ -48,6 +48,9 @@ public class TicketService {
             throw new IllegalArgumentException("El usuario no existe o se encuentra inactivo.");
         }
 
+        if (RolesSoporte.esAdministrador(usuario) || RolesSoporte.esTecnico(usuario)) {
+            throw new SecurityException("Solo los solicitantes pueden crear tickets.");
+        }
 
         Ticket ticket = new Ticket(titulo.trim(), descripcion.trim(), usuario);
         return ticketRepository.guardar(ticket);
@@ -168,6 +171,11 @@ public class TicketService {
         return ticketRepository.listarHistorial(ticketId, usuarioId);
     }
 
+    public List<Ticket> filtrar(Long usuarioId, EstadoTicket estado, PrioridadTicket prioridad, Long tecnicoId) {
+        validarId(usuarioId, "Usuario");
+        if (tecnicoId != null) validarId(tecnicoId, "Técnico");
+        return ticketRepository.filtrar(usuarioId, estado, prioridad, tecnicoId);
+    }
 
     private void exigirAdministrador(Long usuarioId) {
         if (!esAdministrador(usuarioId)) {
