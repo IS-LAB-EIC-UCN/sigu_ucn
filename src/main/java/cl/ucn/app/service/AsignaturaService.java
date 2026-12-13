@@ -1,5 +1,6 @@
 package cl.ucn.app.service;
 
+import cl.ucn.app.config.JpaTransaccion;
 import cl.ucn.app.dto.AsignaturaForm;
 import cl.ucn.app.model.Asignatura;
 import cl.ucn.app.model.EstadoTutoria;
@@ -38,7 +39,7 @@ public class AsignaturaService {
     public Asignatura crear(AsignaturaForm form) {
         Asignatura asignatura = leerDatos(form);
         validarCodigoDisponible(asignatura.getCodigo(), null);
-        asignaturaRepository.save(asignatura);
+        guardar(asignatura);
         return asignatura;
     }
 
@@ -51,8 +52,23 @@ public class AsignaturaService {
         asignatura.setNombre(datos.getNombre());
         asignatura.setCarrera(datos.getCarrera());
         asignatura.setSemestre(datos.getSemestre());
-        asignaturaRepository.update(asignatura);
+        guardar(asignatura);
         return asignatura;
+    }
+
+    private void guardar(Asignatura asignatura) {
+        try {
+            if (asignatura.getId() == null) {
+                asignaturaRepository.save(asignatura);
+            } else {
+                asignaturaRepository.update(asignatura);
+            }
+        } catch (RuntimeException e) {
+            if (JpaTransaccion.esViolacionDeUnicidad(e)) {
+                throw codigoDuplicado(asignatura.getCodigo());
+            }
+            throw e;
+        }
     }
 
     public Asignatura eliminar(Long id) {
@@ -67,7 +83,10 @@ public class AsignaturaService {
                     "No se puede eliminar " + asignatura.getCodigo() + " porque tiene tutorías en su historial.");
         }
 
-        asignaturaRepository.delete(asignatura.getId());
+        if (!asignaturaRepository.eliminarSinVinculos(asignatura.getId())) {
+            throw new TutoriaValidacionException(null,
+                    "No se puede eliminar la asignatura. Revisa sus matrículas, tutores y tutorías asociadas.");
+        }
         return asignatura;
     }
 
@@ -114,7 +133,11 @@ public class AsignaturaService {
     private void validarCodigoDisponible(String codigo, Long idActual) {
         Optional<Asignatura> existente = asignaturaRepository.findByCodigo(codigo);
         if (existente.isPresent() && !existente.get().getId().equals(idActual)) {
-            throw new TutoriaValidacionException("codigo", "Ya existe una asignatura con el código " + codigo + ".");
+            throw codigoDuplicado(codigo);
         }
+    }
+
+    private TutoriaValidacionException codigoDuplicado(String codigo) {
+        return new TutoriaValidacionException("codigo", "Ya existe una asignatura con el código " + codigo + ".");
     }
 }

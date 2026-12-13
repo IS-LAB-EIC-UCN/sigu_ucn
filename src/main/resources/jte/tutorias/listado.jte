@@ -2,6 +2,7 @@
 @import cl.ucn.app.dto.TutoriaFiltro
 @import java.util.List
 
+@param boolean tienePerfil
 @param String title
 @param String usuarioNombre
 @param String usuarioRol = null
@@ -10,7 +11,6 @@
 @param List<cl.ucn.app.model.Asignatura> asignaturas
 @param List<cl.ucn.app.model.Tutor> tutores
 @param boolean esTutor = false
-@param boolean esAdmin = false
 @param String mensaje = null
 @param String error = null
 
@@ -22,19 +22,7 @@ esTutor = esTutor,
 content = @`
     <link rel="stylesheet" href="/css/tutorias.css">
     <section class="tutorias">
-
-
-        <nav class="tut-subnav" aria-label="Navegación de tutorías">
-            <a class="tut-btn tut-btn-secundario activo" href="/tutorias">Disponibles</a>
-            @if(esAdmin)
-                <a class="tut-btn tut-btn-secundario" href="/tutorias/admin/asignaturas">Administración</a>
-            @else
-                <a class="tut-btn tut-btn-secundario" href="/tutorias/agenda">Mi agenda</a>
-            @endif
-            @if(esTutor)
-                <a class="tut-btn tut-btn-secundario" href="/tutorias/publicar">Publicar tutoría</a>
-            @endif
-        </nav>
+        @template.tutorias.menu(activo = "disponibles", usuarioRol = usuarioRol, esTutor = esTutor, tienePerfil = tienePerfil)
         <div class="tut-encabezado">
             <h1>Tutorías disponibles</h1>
         </div>
@@ -44,6 +32,10 @@ content = @`
         @endif
         @if(error != null)
             <div class="alert-error">${error}</div>
+        @endif
+
+        @if(!tienePerfil && "ESTUDIANTE".equals(usuarioRol))
+            <div class="info-card">Tu cuenta no tiene ficha en Tutorías. Para reservar, regístrate con tu correo institucional.</div>
         @endif
 
         <form method="get" action="/tutorias" class="filter-form tut-form">
@@ -102,13 +94,7 @@ content = @`
                             <td>${t.fechaTexto()}</td>
                             <td>${t.horarioTexto()}</td>
                             <td>${t.modalidadTexto()}</td>
-                            <td>
-                                @if(t.sinCupos())
-                                    <span class="tut-etiqueta tut-etiqueta-sin-cupos">Sin cupos</span>
-                                @else
-                                    <span class="tut-etiqueta">${t.cuposDisponibles()} de ${t.capacidad()}</span>
-                                @endif
-                            </td>
+                            <td><span class="tut-etiqueta">${t.cuposDisponibles()} de ${t.capacidad()}</span></td>
                             <td><a class="tut-btn tut-btn-secundario" href="/tutorias/${t.id()}">Ver</a></td>
                         </tr>
                     @endfor

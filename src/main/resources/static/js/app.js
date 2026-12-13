@@ -1,11 +1,10 @@
-$(document).ready(function () {
-    $("#loginForm").on("submit", function () {
-        const correo = $("#correo").val().trim();
-        const password = $("#password").val().trim();
+const formulario = document.getElementById("loginForm");
 
-        if (correo === "" || password === "") {
-            alert("Debe ingresar correo y contraseña.");
-            return false;
-        }
-    });
+formulario.addEventListener("submit", function (evento) {
+    const correo = formulario.elements.correo;
+    correo.value = correo.value.trim();
+    if (!correo.value || !formulario.elements.password.value.trim()) {
+        evento.preventDefault();
+        alert("Ingresa tu correo y contraseña.");
+    }
 });

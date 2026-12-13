@@ -19,5 +19,5 @@ public interface AsignaturaRepository {
 
     void update(Asignatura asignatura);
 
-    void delete(Long id);
+    boolean eliminarSinVinculos(Long id);
 }

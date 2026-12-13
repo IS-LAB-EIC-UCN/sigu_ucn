@@ -59,6 +59,21 @@ body {
 
 .primary-btn {
     width: 100%;
+    background: #1f3b73;
+    color: white;
+}
+
+.form-group input[aria-invalid="true"] {
+    border-color: #b42318;
+}
+
+.alert-success {
+    background: #e7f6ec;
+    color: #1d6b33;
+    border: 1px solid #b6e0c2;
+    padding: 10px;
+    border-radius: 8px;
+    margin-bottom: 16px;
 }
 
 .alert-error {
@@ -90,19 +105,8 @@ body {
     font-size: 1.2rem;
 }
 
-.topbar-right {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
 .user-label {
     font-size: 0.95rem;
-}
-
-.logout-btn {
-    background: white;
-    color: #1f3b73;
 }
 
 .app-container {

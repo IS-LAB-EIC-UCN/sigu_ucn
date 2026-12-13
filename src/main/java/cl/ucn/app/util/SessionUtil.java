@@ -30,6 +30,11 @@ public final class SessionUtil {
         return "ADMIN".equals(usuarioRol(ctx));
     }
 
+    public static void actualizarTutor(Context ctx, Long tutorId) {
+        ctx.sessionAttribute(ES_TUTOR, tutorId != null);
+        ctx.sessionAttribute(TUTOR_ID, tutorId);
+    }
+
     public static boolean esTutor(Context ctx) {
         return Boolean.TRUE.equals(ctx.sessionAttribute(ES_TUTOR));
     }

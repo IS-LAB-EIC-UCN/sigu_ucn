@@ -1,5 +1,6 @@
 package cl.ucn.app.service;
 
+import cl.ucn.app.config.JpaTransaccion;
 import cl.ucn.app.dto.TutorForm;
 import cl.ucn.app.model.Asignatura;
 import cl.ucn.app.model.Estudiante;
@@ -30,13 +31,27 @@ public class TutorService {
         return tutorRepository.findAll();
     }
 
+    public Long idCertificado(Long usuarioId) {
+        return tutorRepository.findByUsuarioId(usuarioId)
+                .filter(t -> Boolean.TRUE.equals(t.getCertificado()))
+                .map(Tutor::getId)
+                .orElse(null);
+    }
+
     public Tutor registrar(TutorForm form) {
         Estudiante estudiante = buscarEstudianteHabilitable(form.correo());
         List<Asignatura> asignaturas = buscarAsignaturas(form.asignaturaIds());
 
         Tutor tutor = new Tutor(estudiante, new HashSet<>(asignaturas));
-        tutorRepository.save(tutor);
-        return tutor;
+        try {
+            tutorRepository.save(tutor);
+            return tutor;
+        } catch (RuntimeException e) {
+            if (JpaTransaccion.esViolacionDeUnicidad(e)) {
+                throw tutorDuplicado(estudiante.getCorreo());
+            }
+            throw e;
+        }
     }
 
     private Estudiante buscarEstudianteHabilitable(String valor) {
@@ -54,9 +69,13 @@ public class TutorService {
                     "El estudiante aún no tiene cuenta en el sistema. Debe registrarse antes de ser tutor.");
         }
         if (tutorRepository.existsByEstudianteId(estudiante.getId())) {
-            throw new TutoriaValidacionException("correo", "Ya existe un tutor con el correo " + correo + ".");
+            throw tutorDuplicado(correo);
         }
         return estudiante;
+    }
+
+    private TutoriaValidacionException tutorDuplicado(String correo) {
+        return new TutoriaValidacionException("correo", "Ya existe un tutor con el correo " + correo + ".");
     }
 
     private List<Asignatura> buscarAsignaturas(List<String> valores) {

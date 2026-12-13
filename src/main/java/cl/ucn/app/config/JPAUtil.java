@@ -14,7 +14,7 @@ public final class JPAUtil {
     private JPAUtil() {
     }
 
-    public static EntityManagerFactory getEntityManagerFactory() {
+    public static synchronized EntityManagerFactory getEntityManagerFactory() {
         if (entityManagerFactory == null) {
             // Permite usar otro puerto local sin cambiar la conexión compartida del proyecto.
             String jdbcUrl = System.getProperty("sigu.db.url", System.getenv("SIGU_DB_URL"));
@@ -29,9 +29,10 @@ public final class JPAUtil {
         return getEntityManagerFactory().createEntityManager();
     }
 
-    public static void shutdown() {
+    public static synchronized void shutdown() {
         if (entityManagerFactory != null && entityManagerFactory.isOpen()) {
             entityManagerFactory.close();
+            entityManagerFactory = null;
         }
     }
 }

@@ -1,12 +1,11 @@
 package cl.ucn.app.controller;
 
-import cl.ucn.app.dto.ReservaAgenda;
-import cl.ucn.app.dto.TutoriaDetalle;
 import cl.ucn.app.service.AgendaService;
 import cl.ucn.app.util.SessionUtil;
 import cl.ucn.app.util.VistaUtil;
 import io.javalin.http.Context;
 
+import java.time.LocalDateTime;
 import java.util.Map;
 
 public class AgendaController {
@@ -18,20 +17,22 @@ public class AgendaController {
     }
 
     public void mostrar(Context ctx) {
-        Map<String, Object> model = VistaUtil.modeloBase(ctx, "Agenda - SIGU-UCN");
-        boolean tienePerfilEstudiante = "ESTUDIANTE".equals(SessionUtil.usuarioRol(ctx))
-                || SessionUtil.esTutor(ctx);
-        model.put("reservas", tienePerfilEstudiante
-                ? agendaService.agendaEstudiante(SessionUtil.usuarioId(ctx)).stream()
-                        .map(inscripcion -> new ReservaAgenda(inscripcion,
-                                new TutoriaDetalle(inscripcion.getTutoria(), 0)))
-                        .toList()
-                : java.util.List.of());
+        mostrar(ctx, false);
+    }
+
+    public void historial(Context ctx) {
+        mostrar(ctx, true);
+    }
+
+    private void mostrar(Context ctx, boolean historial) {
+        LocalDateTime ahora = LocalDateTime.now();
+        String titulo = historial ? "Historial" : "Mi agenda";
+        Map<String, Object> model = VistaUtil.modeloBase(ctx, titulo + " - SIGU-UCN");
+        model.put("historial", historial);
+        model.put("ahora", ahora);
+        model.put("reservas", agendaService.reservas(SessionUtil.usuarioId(ctx), historial, ahora));
         model.put("tutorias", SessionUtil.esTutor(ctx)
-                ? agendaService.agendaTutor(SessionUtil.tutorId(ctx))
-                        .stream()
-                        .map(tutoria -> new TutoriaDetalle(tutoria, 0))
-                        .toList()
+                ? agendaService.publicaciones(SessionUtil.tutorId(ctx), historial, ahora)
                 : java.util.List.of());
         model.put("mensaje", ctx.consumeSessionAttribute("tutoriasMensaje"));
         model.put("error", ctx.consumeSessionAttribute("tutoriasError"));

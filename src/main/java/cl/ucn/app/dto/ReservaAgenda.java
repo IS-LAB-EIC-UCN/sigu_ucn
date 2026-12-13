@@ -3,11 +3,6 @@ package cl.ucn.app.dto;
 import cl.ucn.app.model.EstadoInscripcion;
 import cl.ucn.app.model.InscripcionTutoria;
 
-/**
- * Vista de agenda para una reserva: conserva la inscripción original para el formulario de
- * cancelación y expone la tutoría a través de {@link TutoriaDetalle} para usar el mismo formato
- * de fecha y horario que el listado y el detalle.
- */
 public record ReservaAgenda(InscripcionTutoria inscripcion, TutoriaDetalle tutoria) {
 
     public Long id() {
@@ -24,6 +19,14 @@ public record ReservaAgenda(InscripcionTutoria inscripcion, TutoriaDetalle tutor
 
     public String horarioTexto() {
         return tutoria.horarioTexto();
+    }
+
+    public boolean canceladaPorTutor() {
+        return estado() == EstadoInscripcion.CANCELADA && inscripcion.getMotivoCancelacion() == null;
+    }
+
+    public String motivo() {
+        return canceladaPorTutor() ? inscripcion.getTutoria().getMotivoCancelacion() : inscripcion.getMotivoCancelacion();
     }
 
     public EstadoInscripcion estado() {

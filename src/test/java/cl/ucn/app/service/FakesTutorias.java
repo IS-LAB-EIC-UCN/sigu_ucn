@@ -21,6 +21,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -67,9 +68,7 @@ final class FakesTutorias {
 
     static class TutoriaRepoFalso implements TutoriaRepository {
         Tutoria tutoria;
-        boolean conflictoTutor;
         boolean conflictoEstudiante;
-        long inscritos;
         RuntimeException errorAlGuardar;
         final List<Tutoria> guardadas = new ArrayList<>();
 
@@ -87,24 +86,9 @@ final class FakesTutorias {
         }
 
         @Override
-        public boolean existeConflictoTutor(EntityManager em, Long tutorId, LocalDateTime inicio, LocalDateTime fin) {
-            return conflictoTutor;
-        }
-
-        @Override
         public boolean existeConflictoEstudiante(EntityManager em, Long estudianteId,
                                                  LocalDateTime inicio, LocalDateTime fin) {
             return conflictoEstudiante;
-        }
-
-        @Override
-        public long contarInscripcionesActivas(EntityManager em, Long tutoriaId) {
-            return inscritos;
-        }
-
-        @Override
-        public long contarInscripcionesActivas(Long tutoriaId) {
-            return inscritos;
         }
 
         @Override
@@ -186,6 +170,18 @@ final class FakesTutorias {
     static class EstudianteRepoFalso implements EstudianteRepository {
         Estudiante estudiante;
         boolean cursa = true;
+        List<Asignatura> asignaturas = List.of();
+
+        @Override
+        public List<Estudiante> listarEstudiantes() {
+            return List.of(estudiante);
+        }
+
+        @Override
+        public List<Asignatura> buscarAsignaturas(EntityManager em, List<Long> ids) {
+            return asignaturas.stream().filter(a -> ids.contains(a.getId())).toList();
+        }
+
 
         @Override
         public Optional<Estudiante> findByUsuarioId(EntityManager em, Long usuarioId) {
@@ -209,6 +205,12 @@ final class FakesTutorias {
     }
 
     static class InscripcionRepoFalso implements InscripcionTutoriaRepository {
+        @Override
+        public List<InscripcionTutoria> listarActivas(EntityManager em, Long tutoriaId) {
+            return guardadas.stream().filter(i -> i.getTutoria().getId().equals(tutoriaId)
+                    && i.getEstado() == EstadoInscripcion.RESERVADA).toList();
+        }
+
         boolean yaInscrito;
         long activas;
         RuntimeException errorAlGuardar;
@@ -252,8 +254,8 @@ final class FakesTutorias {
         }
 
         @Override
-        public long countActivasByTutoriaId(Long tutoriaId) {
-            return activas;
+        public Map<Long, Long> contarActivasPorTutorias(List<Long> tutoriaIds) {
+            return tutoriaIds.stream().collect(java.util.stream.Collectors.toMap(id -> id, id -> activas));
         }
 
         @Override

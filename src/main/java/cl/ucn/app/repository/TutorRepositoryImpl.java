@@ -80,7 +80,7 @@ public class TutorRepositoryImpl implements TutorRepository {
     @Override
     public Optional<Tutor> findByUsuarioId(EntityManager em, Long usuarioId) {
         return em.createQuery(
-                        "SELECT t FROM Tutor t WHERE t.estudiante.usuario.id = :usuarioId",
+                        "SELECT t FROM Tutor t JOIN FETCH t.estudiante e WHERE e.usuario.id = :usuarioId",
                         Tutor.class)
                 .setParameter("usuarioId", usuarioId)
                 .getResultStream()
@@ -89,6 +89,8 @@ public class TutorRepositoryImpl implements TutorRepository {
 
     @Override
     public void bloquear(EntityManager em, Tutor tutor) {
+        // Las reservas y publicaciones del mismo estudiante comparten el bloqueo de su agenda.
+        em.lock(tutor.getEstudiante(), LockModeType.PESSIMISTIC_WRITE);
         em.lock(tutor, LockModeType.PESSIMISTIC_WRITE);
     }
 }

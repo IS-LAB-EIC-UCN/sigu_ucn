@@ -1,8 +1,10 @@
 package cl.ucn.app.repository;
 
 import cl.ucn.app.config.JPAUtil;
+import cl.ucn.app.config.JpaTransaccion;
 import cl.ucn.app.model.Asignatura;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import jakarta.persistence.NoResultException;
 import jakarta.persistence.TypedQuery;
 
@@ -106,22 +108,24 @@ public class AsignaturaRepositoryImpl implements AsignaturaRepository {
     }
 
     @Override
-    public void delete(Long id) {
-        EntityManager em = JPAUtil.getEntityManager();
-        try {
-            em.getTransaction().begin();
-            Asignatura asignatura = em.find(Asignatura.class, id);
-            if (asignatura != null) {
-                em.remove(asignatura);
+    public boolean eliminarSinVinculos(Long id) {
+        return new JpaTransaccion().ejecutar(em -> {
+            Asignatura asignatura = em.find(Asignatura.class, id, LockModeType.PESSIMISTIC_WRITE);
+            if (asignatura == null) {
+                return false;
             }
-            em.getTransaction().commit();
-        } catch (Exception e) {
-            if (em.getTransaction().isActive()) {
-                em.getTransaction().rollback();
+            // Evita que el borrado en cascada elimine matrículas o certificaciones.
+            boolean vinculada = (boolean) em.createNativeQuery(
+                            "SELECT EXISTS (SELECT 1 FROM tut_estudiante_asignaturas WHERE asignatura_id = :id) " +
+                                    "OR EXISTS (SELECT 1 FROM tut_tutor_asignaturas WHERE asignatura_id = :id) " +
+                                    "OR EXISTS (SELECT 1 FROM tut_tutorias WHERE asignatura_id = :id)")
+                    .setParameter("id", id)
+                    .getSingleResult();
+            if (vinculada) {
+                return false;
             }
-            throw e;
-        } finally {
-            em.close();
-        }
+            em.remove(asignatura);
+            return true;
+        });
     }
 }

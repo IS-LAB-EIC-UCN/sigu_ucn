@@ -3,9 +3,24 @@ package cl.ucn.app.config;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
 
+import java.sql.SQLException;
 import java.util.function.Function;
 
 public class JpaTransaccion implements Transaccion {
+
+    private static final String SQLSTATE_UNICIDAD = "23505";
+
+    public static boolean esViolacionDeUnicidad(Throwable error) {
+        for (Throwable actual = error; actual != null; actual = actual.getCause()) {
+            if (actual instanceof SQLException sql && SQLSTATE_UNICIDAD.equals(sql.getSQLState())) {
+                return true;
+            }
+            if (actual.getCause() == actual) {
+                break;
+            }
+        }
+        return false;
+    }
 
     @Override
     public <T> T ejecutar(Function<EntityManager, T> accion) {

@@ -1,8 +1,10 @@
 package cl.ucn.app.dto;
 
+import cl.ucn.app.model.EstadoTutoria;
 import cl.ucn.app.model.ModalidadTutoria;
 import cl.ucn.app.model.Tutoria;
 
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
 public record TutoriaDetalle(Tutoria tutoria, long inscritos) {
@@ -37,8 +39,28 @@ public record TutoriaDetalle(Tutoria tutoria, long inscritos) {
         return "Presencial (" + tutoria.getSala() + ")";
     }
 
-    public String estadoTexto() {
-        return tutoria.getEstado().name();
+    public boolean cancelable(LocalDateTime ahora) {
+        return tutoria.getEstado() == EstadoTutoria.PUBLICADA && tutoria.getInicio().isAfter(ahora);
+    }
+
+    public boolean finalizada(LocalDateTime ahora) {
+        return !tutoria.getFin().isAfter(ahora);
+    }
+
+    public boolean finalizadaSinInscritos(LocalDateTime ahora) {
+        return tutoria.getEstado() == EstadoTutoria.PUBLICADA && finalizada(ahora) && inscritos == 0;
+    }
+
+    public String estadoAgenda(LocalDateTime ahora) {
+        if (finalizadaSinInscritos(ahora)) {
+            return "Finalizada sin inscritos";
+        }
+        return switch (tutoria.getEstado()) {
+            case CANCELADA -> "Cancelada";
+            case REALIZADA -> "Realizada";
+            case PUBLICADA -> finalizada(ahora) ? "Asistencia pendiente"
+                    : cancelable(ahora) ? "Publicada" : "En curso";
+        };
     }
 
     public int capacidad() {

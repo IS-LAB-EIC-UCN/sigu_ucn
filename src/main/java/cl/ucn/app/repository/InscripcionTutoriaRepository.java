@@ -6,6 +6,7 @@ import cl.ucn.app.model.InscripcionTutoria;
 import jakarta.persistence.EntityManager;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public interface InscripcionTutoriaRepository {
@@ -14,7 +15,9 @@ public interface InscripcionTutoriaRepository {
 
     Optional<InscripcionTutoria> findById(EntityManager em, Long id);
 
-    long countActivasByTutoriaId(Long tutoriaId);
+    List<InscripcionTutoria> listarActivas(EntityManager em, Long tutoriaId);
+
+    Map<Long, Long> contarActivasPorTutorias(List<Long> tutoriaIds);
 
     List<InscripcionTutoria> findByEstudianteId(Long estudianteId);
 

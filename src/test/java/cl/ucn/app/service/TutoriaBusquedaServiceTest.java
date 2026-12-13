@@ -1,7 +1,7 @@
 package cl.ucn.app.service;
 
 import cl.ucn.app.dto.TutoriaFiltro;
-import cl.ucn.app.dto.TutoriaListado;
+import cl.ucn.app.dto.TutoriaDetalle;
 import cl.ucn.app.model.Asignatura;
 import cl.ucn.app.model.Tutoria;
 import cl.ucn.app.repository.InscripcionTutoriaRepository;
@@ -15,6 +15,7 @@ import java.lang.reflect.Field;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -34,10 +35,9 @@ class TutoriaBusquedaServiceTest {
         Tutoria llena = tutoria(2L, 2);
         when(tutoriaRepository.buscarDisponibles(any(), any()))
                 .thenReturn(List.of(disponible, llena));
-        when(inscripcionRepository.countActivasByTutoriaId(1L)).thenReturn(1L);
-        when(inscripcionRepository.countActivasByTutoriaId(2L)).thenReturn(2L);
+        when(inscripcionRepository.contarActivasPorTutorias(List.of(1L, 2L))).thenReturn(Map.of(1L, 1L, 2L, 2L));
 
-        List<TutoriaListado> resultado = new TutoriaBusquedaService(
+        List<TutoriaDetalle> resultado = new TutoriaBusquedaService(
                 tutoriaRepository, inscripcionRepository)
                 .buscar(new TutoriaFiltro(null, null, LocalDate.now()));
 

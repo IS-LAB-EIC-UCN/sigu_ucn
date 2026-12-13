@@ -5,6 +5,7 @@ import cl.ucn.app.dto.TutorForm;
 import cl.ucn.app.model.Asignatura;
 import cl.ucn.app.model.Tutor;
 import cl.ucn.app.service.AsignaturaService;
+import cl.ucn.app.service.MatriculaService;
 import cl.ucn.app.service.TutorService;
 import cl.ucn.app.service.TutoriaValidacionException;
 import io.javalin.http.Context;
@@ -21,8 +22,11 @@ public class AdminTutoriasController {
 
     private final AsignaturaService asignaturaService;
     private final TutorService tutorService;
+    private final MatriculaService matriculaService;
 
-    public AdminTutoriasController(AsignaturaService asignaturaService, TutorService tutorService) {
+    public AdminTutoriasController(AsignaturaService asignaturaService, TutorService tutorService,
+                                   MatriculaService matriculaService) {
+        this.matriculaService = matriculaService;
         this.asignaturaService = asignaturaService;
         this.tutorService = tutorService;
     }
@@ -89,6 +93,26 @@ public class AdminTutoriasController {
             ctx.sessionAttribute(ERROR, e.getMessage());
         }
         ctx.redirect(RUTA_ASIGNATURAS);
+    }
+
+    public void listarEstudiantes(Context ctx) {
+        ctx.header("Cache-Control", "no-store");
+        Map<String, Object> model = crearModelo(ctx, "Estudiantes - SIGU-UCN");
+        model.put("estudiantes", matriculaService.listar());
+        model.put("asignaturas", asignaturaService.listar());
+        model.put("mensaje", ctx.consumeSessionAttribute(MENSAJE));
+        model.put("error", ctx.consumeSessionAttribute(ERROR));
+        ctx.render("tutorias/admin/estudiantes.jte", model);
+    }
+
+    public void agregarAsignaturas(Context ctx) {
+        try {
+            matriculaService.agregar(leerId(ctx), ctx.formParams("asignaturaIds"));
+            ctx.sessionAttribute(MENSAJE, "Se actualizaron las asignaturas del estudiante.");
+        } catch (TutoriaValidacionException e) {
+            ctx.sessionAttribute(ERROR, e.getMessage());
+        }
+        ctx.redirect("/tutorias/admin/estudiantes");
     }
 
     public void listarTutores(Context ctx) {

@@ -16,8 +16,6 @@ public interface TutorRepository {
 
     void save(Tutor tutor);
 
-    // ---- Dentro de una transacción ----
-
     Optional<Tutor> findByUsuarioId(EntityManager em, Long usuarioId);
 
     void bloquear(EntityManager em, Tutor tutor);

@@ -18,7 +18,7 @@ content = @`
         @template.tutorias.admin.menu(activo = "tutores")
 
         <h1>Registrar tutor</h1>
-        <p>Ingrese el correo institucional de un estudiante registrado y marque las asignaturas que podrá impartir.</p>
+        <p>Ingresa el correo institucional de un estudiante registrado y marca las asignaturas que podrá impartir.</p>
 
         @if(error != null)
             <div class="alert-error">${error}</div>

@@ -14,7 +14,6 @@
     <title>${title}</title>
     <link rel="stylesheet" href="/css/styles.css">
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-    <script src="/js/app.js"></script>
 </head>
 <body>
 <header class="topbar">

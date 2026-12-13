@@ -2,11 +2,8 @@ package cl.ucn.app.service;
 
 import cl.ucn.app.config.JpaTransaccion;
 import cl.ucn.app.config.Transaccion;
-import cl.ucn.app.dto.TutoriaDetalle;
-import cl.ucn.app.dto.TutoriaFiltro;
 import cl.ucn.app.dto.TutoriaForm;
 import cl.ucn.app.exception.ForbiddenException;
-import cl.ucn.app.exception.NotFoundException;
 import cl.ucn.app.model.Asignatura;
 import cl.ucn.app.model.ModalidadTutoria;
 import cl.ucn.app.model.Tutor;
@@ -16,7 +13,6 @@ import cl.ucn.app.repository.TutorRepositoryImpl;
 import cl.ucn.app.repository.TutoriaRepository;
 import cl.ucn.app.repository.TutoriaRepositoryImpl;
 
-import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -35,7 +31,6 @@ public class TutoriaService {
     static final Duration DURACION_MINIMA = Duration.ofMinutes(30);
     static final Duration ANTICIPACION_MINIMA = Duration.ofHours(3);
     private static final int LARGO_MAXIMO_SALA = 50;
-    private static final String SQLSTATE_UNICIDAD = "23505";
 
     private final TutoriaRepository tutoriaRepository;
     private final TutorRepository tutorRepository;
@@ -55,12 +50,6 @@ public class TutoriaService {
                 Clock.systemDefaultZone());
     }
 
-    // ------------------------------------------------------------------ consulta
-
-    public boolean esTutor(Long usuarioId) {
-        return usuarioId != null && tutorRepository.findByUsuarioId(usuarioId).isPresent();
-    }
-
     public List<Asignatura> asignaturasCertificadas(Long usuarioId) {
         Tutor tutor = usuarioId == null ? null : tutorRepository.findByUsuarioId(usuarioId).orElse(null);
         if (tutor == null) {
@@ -70,24 +59,6 @@ public class TutoriaService {
         asignaturas.sort(Comparator.comparing(Asignatura::getSemestre).thenComparing(Asignatura::getNombre));
         return asignaturas;
     }
-
-    public List<TutoriaDetalle> listarDisponibles(TutoriaFiltro filtro) {
-        List<TutoriaDetalle> resultado = new ArrayList<>();
-        for (Tutoria tutoria : tutoriaRepository.buscarDisponibles(filtro)) {
-            resultado.add(new TutoriaDetalle(tutoria, tutoriaRepository.contarInscripcionesActivas(tutoria.getId())));
-        }
-        return resultado;
-    }
-
-    public TutoriaDetalle buscarDetalle(Long tutoriaId) {
-        Tutoria tutoria = tutoriaId == null ? null : tutoriaRepository.findById(tutoriaId).orElse(null);
-        if (tutoria == null) {
-            throw new NotFoundException("La tutoría solicitada no existe.");
-        }
-        return new TutoriaDetalle(tutoria, tutoriaRepository.contarInscripcionesActivas(tutoria.getId()));
-    }
-
-    // ------------------------------------------------------------------ publicar
 
     public Tutoria publicar(Long usuarioId, TutoriaForm form) {
         DatosTutoria datos = validarFormulario(form);
@@ -110,9 +81,10 @@ public class TutoriaService {
                         .orElseThrow(() -> new TutoriaValidacionException("asignaturaId",
                                 "Solo puedes publicar tutorías de las asignaturas que tienes certificadas."));
 
-                if (tutoriaRepository.existeConflictoTutor(em, tutor.getId(), datos.inicio(), datos.fin())) {
+                if (tutoriaRepository.existeConflictoEstudiante(em, tutor.getEstudiante().getId(),
+                        datos.inicio(), datos.fin())) {
                     throw new TutoriaValidacionException("horaInicio",
-                            "Ya tienes una tutoría publicada que se cruza con ese horario.");
+                            "Ya tienes otra tutoría en tu agenda que se cruza con ese horario.");
                 }
 
                 Tutoria tutoria = new Tutoria(tutor, asignatura, datos.inicio(), datos.fin(),
@@ -121,7 +93,7 @@ public class TutoriaService {
                 return tutoria;
             });
         } catch (RuntimeException e) {
-            if (esViolacionDeUnicidad(e)) {
+            if (JpaTransaccion.esViolacionDeUnicidad(e)) {
                 throw new TutoriaValidacionException("horaInicio",
                         "Ya tienes una tutoría publicada en esa misma franja.");
             }
@@ -213,20 +185,6 @@ public class TutoriaService {
         }
     }
 
-    // ------------------------------------------------------------------ utilidades
-
-    static boolean esViolacionDeUnicidad(Throwable error) {
-        for (Throwable actual = error; actual != null; actual = actual.getCause()) {
-            if (actual instanceof SQLException sql && SQLSTATE_UNICIDAD.equals(sql.getSQLState())) {
-                return true;
-            }
-            if (actual.getCause() == actual) {
-                break;
-            }
-        }
-        return false;
-    }
-
     private static Long leerLong(String valor) {
         try {
             return valor == null || valor.isBlank() ? null : Long.valueOf(valor.trim());
@@ -245,7 +203,11 @@ public class TutoriaService {
 
     private static LocalDate leerFecha(String valor) {
         try {
-            return valor == null || valor.isBlank() ? null : LocalDate.parse(valor.trim());
+            if (valor == null || valor.isBlank()) {
+                return null;
+            }
+            LocalDate fecha = LocalDate.parse(valor.trim());
+            return fecha.getYear() >= 1 && fecha.getYear() <= 9999 ? fecha : null;
         } catch (java.time.format.DateTimeParseException e) {
             return null;
         }

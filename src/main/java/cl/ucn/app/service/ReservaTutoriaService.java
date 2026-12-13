@@ -14,13 +14,10 @@ import cl.ucn.app.repository.InscripcionTutoriaRepositoryImpl;
 import cl.ucn.app.repository.TutoriaRepository;
 import cl.ucn.app.repository.TutoriaRepositoryImpl;
 
-import java.sql.SQLException;
 import java.time.Clock;
 import java.time.LocalDateTime;
 
 public class ReservaTutoriaService {
-
-    private static final String SQLSTATE_UNICIDAD = "23505";
 
     private final TutoriaRepository tutoriaRepository;
     private final InscripcionTutoriaRepository inscripcionRepository;
@@ -42,6 +39,10 @@ public class ReservaTutoriaService {
     public ReservaTutoriaService() {
         this(new TutoriaRepositoryImpl(), new InscripcionTutoriaRepositoryImpl(),
                 new EstudianteRepositoryImpl(), new JpaTransaccion(), Clock.systemDefaultZone());
+    }
+
+    public boolean tienePerfil(Long usuarioId) {
+        return estudianteRepository.findByUsuarioId(usuarioId).isPresent();
     }
 
     public boolean tieneReservaActiva(Long usuarioId, Long tutoriaId) {
@@ -87,7 +88,7 @@ public class ReservaTutoriaService {
                 if (tutoriaRepository.existeConflictoEstudiante(
                         em, estudiante.getId(), tutoria.getInicio(), tutoria.getFin())) {
                     throw new TutoriaValidacionException(null,
-                            "Ya tienes otra tutoría reservada que se cruza con ese horario.");
+                            "Ya tienes otra tutoría en tu agenda que se cruza con ese horario.");
                 }
 
                 InscripcionTutoria inscripcion = new InscripcionTutoria(tutoria, estudiante);
@@ -95,14 +96,18 @@ public class ReservaTutoriaService {
                 return inscripcion;
             });
         } catch (RuntimeException e) {
-            if (esViolacionDeUnicidad(e)) {
+            if (JpaTransaccion.esViolacionDeUnicidad(e)) {
                 throw new TutoriaValidacionException(null, "Ya estás inscrito en esta tutoría.");
             }
             throw e;
         }
     }
 
-    public void cancelar(Long usuarioId, Long inscripcionId) {
+    public void cancelar(Long usuarioId, Long inscripcionId, String motivo) {
+        String justificacion = motivo == null ? "" : motivo.strip();
+        if (justificacion.length() > 255) {
+            throw new TutoriaValidacionException("motivo", "El motivo no puede superar los 255 caracteres.");
+        }
         if (inscripcionId == null) {
             throw new TutoriaValidacionException(null, "La reserva solicitada no existe.");
         }
@@ -131,7 +136,7 @@ public class ReservaTutoriaService {
             }
 
             inscripcion.setEstado(EstadoInscripcion.CANCELADA);
-            inscripcion.setMotivoCancelacion("Cancelada por el estudiante desde Mi agenda");
+            inscripcion.setMotivoCancelacion(justificacion.isEmpty() ? "Cancelada por el estudiante" : justificacion);
             inscripcionRepository.save(em, inscripcion);
             return inscripcion;
         });
@@ -147,17 +152,5 @@ public class ReservaTutoriaService {
         if (!tutoria.getInicio().isAfter(LocalDateTime.now(reloj))) {
             throw new TutoriaValidacionException(null, "La tutoría ya comenzó o está vencida.");
         }
-    }
-
-    private static boolean esViolacionDeUnicidad(Throwable error) {
-        for (Throwable actual = error; actual != null; actual = actual.getCause()) {
-            if (actual instanceof SQLException sql && SQLSTATE_UNICIDAD.equals(sql.getSQLState())) {
-                return true;
-            }
-            if (actual.getCause() == actual) {
-                break;
-            }
-        }
-        return false;
     }
 }

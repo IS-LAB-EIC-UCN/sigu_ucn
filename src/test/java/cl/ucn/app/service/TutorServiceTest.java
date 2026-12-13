@@ -15,6 +15,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.lang.reflect.Field;
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
 
@@ -56,6 +57,19 @@ class TutorServiceTest {
         assertSame(estudiante, tutor.getEstudiante());
         assertEquals(2, tutor.getAsignaturasCertificadas().size());
         verify(tutorRepository).save(tutor);
+    }
+
+    @Test
+    void informaElCorreoDuplicadoSiOtraSolicitudHabilitaAlTutorPrimero() {
+        when(estudianteRepository.findByCorreo(CORREO)).thenReturn(Optional.of(estudiante(3L, true)));
+        when(asignaturaRepository.findByIds(List.of(1L))).thenReturn(List.of(asignatura("DCCB-101")));
+        doThrow(new RuntimeException(new SQLException("Tutor duplicado", "23505")))
+                .when(tutorRepository).save(any());
+
+        TutoriaValidacionException error = assertThrows(TutoriaValidacionException.class,
+                () -> tutorService.registrar(new TutorForm(CORREO, List.of("1"))));
+
+        assertEquals("correo", error.getCampo());
     }
 
     @Test

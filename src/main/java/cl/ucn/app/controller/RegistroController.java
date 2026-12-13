@@ -17,7 +17,18 @@ public class RegistroController {
     }
 
     public void mostrar(Context ctx) {
-        ctx.render("registro.jte", modelo(ctx, null, formularioVacio()));
+        ctx.render("registro.jte", modelo(null, formularioVacio()));
+    }
+
+    public void emitirCodigo(Context ctx) {
+        try {
+            String correo = ctx.formParam("correo");
+            String codigo = registroService.emitirCodigo(correo);
+            ctx.sessionAttribute("tutoriasMensaje", "Código para " + correo + " (válido por 15 minutos): " + codigo);
+        } catch (TutoriaValidacionException e) {
+            ctx.sessionAttribute("tutoriasError", e.getMessage());
+        }
+        ctx.redirect("/tutorias/admin/estudiantes");
     }
 
     public void registrar(Context ctx) {
@@ -30,16 +41,16 @@ public class RegistroController {
                 ctx.formParam("confirmacion")
         );
         try {
-            registroService.registrar(form);
-            ctx.sessionAttribute("registroMensaje", "Registro exitoso. Ahora puede iniciar sesión.");
+            registroService.registrar(form, ctx.formParam("codigo"));
+            ctx.sessionAttribute("registroMensaje", "Cuenta creada. Si faltan asignaturas, solicita al administrador que las asocie.");
             ctx.redirect("/login");
         } catch (TutoriaValidacionException e) {
             ctx.status(400);
-            ctx.render("registro.jte", modelo(ctx, e, form));
+            ctx.render("registro.jte", modelo(e, form));
         }
     }
 
-    private Map<String, Object> modelo(Context ctx, TutoriaValidacionException error, RegistroForm form) {
+    private Map<String, Object> modelo(TutoriaValidacionException error, RegistroForm form) {
         Map<String, Object> model = new HashMap<>();
         model.put("form", form);
         model.put("error", error == null ? null : error.getMessage());

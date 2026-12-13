@@ -14,6 +14,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.lang.reflect.Field;
+import java.sql.SQLException;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -58,6 +59,17 @@ class AsignaturaServiceTest {
 
         assertEquals("codigo", error.getCampo());
         verify(asignaturaRepository, never()).save(any());
+    }
+
+    @Test
+    void informaElCodigoDuplicadoSiOtraSolicitudLoGuardaPrimero() {
+        doThrow(new RuntimeException(new SQLException("Código duplicado", "23505")))
+                .when(asignaturaRepository).save(any());
+
+        TutoriaValidacionException error = assertThrows(TutoriaValidacionException.class,
+                () -> asignaturaService.crear(new AsignaturaForm("DCCB-101", "Cálculo I", CARRERA, "1")));
+
+        assertEquals("codigo", error.getCampo());
     }
 
     @Test
@@ -112,7 +124,7 @@ class AsignaturaServiceTest {
                 () -> asignaturaService.eliminar(1L));
 
         assertTrue(error.getMessage().contains("tutorías activas"));
-        verify(asignaturaRepository, never()).delete(any());
+        verify(asignaturaRepository, never()).eliminarSinVinculos(any());
     }
 
     @Test
@@ -125,7 +137,17 @@ class AsignaturaServiceTest {
                 () -> asignaturaService.eliminar(1L));
 
         assertTrue(error.getMessage().contains("historial"));
-        verify(asignaturaRepository, never()).delete(any());
+        verify(asignaturaRepository, never()).eliminarSinVinculos(any());
+    }
+
+    @Test
+    void noEliminaUnaAsignaturaConMatriculasOCertificaciones() {
+        when(asignaturaRepository.findById(5L)).thenReturn(Optional.of(asignatura(5L, "EIC-601")));
+        when(asignaturaRepository.eliminarSinVinculos(5L)).thenReturn(false);
+
+        TutoriaValidacionException error = assertThrows(TutoriaValidacionException.class,
+                () -> asignaturaService.eliminar(5L));
+        assertTrue(error.getMessage().contains("matrículas"));
     }
 
     @Test
@@ -134,9 +156,10 @@ class AsignaturaServiceTest {
         when(tutoriaRepository.countByAsignaturaAndEstado(5L, EstadoTutoria.PUBLICADA)).thenReturn(0L);
         when(tutoriaRepository.countByAsignatura(5L)).thenReturn(0L);
 
+        when(asignaturaRepository.eliminarSinVinculos(5L)).thenReturn(true);
         asignaturaService.eliminar(5L);
 
-        verify(asignaturaRepository).delete(5L);
+        verify(asignaturaRepository).eliminarSinVinculos(5L);
     }
 
     private Asignatura asignatura(Long id, String codigo) {

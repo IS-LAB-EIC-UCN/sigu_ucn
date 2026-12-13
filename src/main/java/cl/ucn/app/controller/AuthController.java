@@ -2,6 +2,7 @@ package cl.ucn.app.controller;
 
 import cl.ucn.app.model.Usuario;
 import cl.ucn.app.service.AuthService;
+import cl.ucn.app.service.TutorService;
 import cl.ucn.app.util.SessionUtil;
 import io.javalin.http.Context;
 
@@ -11,13 +12,11 @@ import java.util.Map;
 public class AuthController {
 
     private final AuthService authService;
+    private final TutorService tutorService;
 
-    public AuthController() {
-        this.authService = new AuthService();
-    }
-
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, TutorService tutorService) {
         this.authService = authService;
+        this.tutorService = tutorService;
     }
 
     public void showLogin(Context ctx) {
@@ -35,7 +34,7 @@ public class AuthController {
 
         if (correo == null || correo.isBlank() || password == null || password.isBlank()) {
             ctx.status(400);
-            ctx.render("login.jte", Map.of("error", "Debe ingresar correo y contraseña."));
+            ctx.render("login.jte", Map.of("error", "Ingresa tu correo y contraseña."));
             return;
         }
 
@@ -51,16 +50,7 @@ public class AuthController {
         ctx.sessionAttribute(SessionUtil.USUARIO_NOMBRE, usuario.getNombre());
         ctx.sessionAttribute(SessionUtil.USUARIO_CORREO, usuario.getCorreo());
         ctx.sessionAttribute(SessionUtil.USUARIO_ROL, usuario.getRol().getNombre());
-        authService.tutorRepository().findByUsuarioId(usuario.getId()).ifPresentOrElse(
-                tutor -> {
-                    ctx.sessionAttribute(SessionUtil.ES_TUTOR, true);
-                    ctx.sessionAttribute(SessionUtil.TUTOR_ID, tutor.getId());
-                },
-                () -> {
-                    ctx.sessionAttribute(SessionUtil.ES_TUTOR, false);
-                    ctx.sessionAttribute(SessionUtil.TUTOR_ID, null);
-                }
-        );
+        SessionUtil.actualizarTutor(ctx, tutorService.idCertificado(usuario.getId()));
 
         ctx.redirect("/home");
     }

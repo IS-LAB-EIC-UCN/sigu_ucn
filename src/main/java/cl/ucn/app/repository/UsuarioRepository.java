@@ -4,6 +4,7 @@ import cl.ucn.app.config.JPAUtil;
 import cl.ucn.app.model.Usuario;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.NoResultException;
+import jakarta.persistence.NonUniqueResultException;
 import jakarta.persistence.TypedQuery;
 
 import java.util.List;
@@ -14,12 +15,12 @@ public class UsuarioRepository {
         EntityManager em = JPAUtil.getEntityManager();
         try {
             TypedQuery<Usuario> query = em.createQuery(
-                    "SELECT u FROM Usuario u JOIN FETCH u.rol WHERE u.correo = :correo",
+                    "SELECT u FROM Usuario u JOIN FETCH u.rol WHERE LOWER(u.correo) = LOWER(:correo)",
                     Usuario.class
             );
             query.setParameter("correo", correo);
             return query.getSingleResult();
-        } catch (NoResultException e) {
+        } catch (NoResultException | NonUniqueResultException e) {
             return null;
         } finally {
             em.close();

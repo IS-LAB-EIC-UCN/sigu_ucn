@@ -28,25 +28,13 @@ public interface TutoriaRepository {
 
     void save(EntityManager em, Tutoria tutoria);
 
-    boolean existeConflictoTutor(EntityManager em, Long tutorId, LocalDateTime inicio, LocalDateTime fin);
-
     boolean existeConflictoEstudiante(EntityManager em, Long estudianteId, LocalDateTime inicio, LocalDateTime fin);
-
-    long contarInscripcionesActivas(EntityManager em, Long tutoriaId);
 
     List<Tutoria> buscarDisponibles(TutoriaFiltro filtro);
 
     List<Tutoria> findByEstudianteId(Long estudianteId);
 
-    default boolean existeConflictoTutor(Long tutorId, LocalDateTime inicio, LocalDateTime fin) {
-        return JpaTransaccion.leer(em -> existeConflictoTutor(em, tutorId, inicio, fin));
-    }
-
     default boolean existeConflictoEstudiante(Long estudianteId, LocalDateTime inicio, LocalDateTime fin) {
         return JpaTransaccion.leer(em -> existeConflictoEstudiante(em, estudianteId, inicio, fin));
-    }
-
-    default long contarInscripcionesActivas(Long tutoriaId) {
-        return JpaTransaccion.leer(em -> contarInscripcionesActivas(em, tutoriaId));
     }
 }

@@ -13,13 +13,6 @@ import org.slf4j.LoggerFactory;
 
 import java.util.Map;
 
-/**
- * Manejo centralizado de errores HTTP del sistema.
- *
- * <p>Traduce las excepciones de negocio a respuestas 400/403/404 con la vista
- * {@code tutorias/error.jte} y deja los fallos inesperados en un 500 genérico: el detalle
- * técnico y la traza solo van al log, nunca a la respuesta.</p>
- */
 public final class ErrorHandlers {
 
     private static final Logger LOG = LoggerFactory.getLogger(ErrorHandlers.class);
@@ -49,8 +42,8 @@ public final class ErrorHandlers {
 
         config.routes.exception(Exception.class, ErrorHandlers::manejarInesperado);
 
-        config.routes.error(404, "text/html", ctx -> renderizar(ctx, 404, ENCABEZADO_404, MENSAJE_404));
-        config.routes.error(500, "text/html", ctx -> renderizar(ctx, 500, ENCABEZADO_500, MENSAJE_500));
+        config.routes.error(404, "text/html", ErrorHandlers::manejarError404);
+        config.routes.error(500, "text/html", ErrorHandlers::manejarError500);
     }
 
     static void manejarValidacion(ValidationException e, Context ctx) {

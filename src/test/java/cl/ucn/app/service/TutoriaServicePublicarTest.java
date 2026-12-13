@@ -136,7 +136,7 @@ class TutoriaServicePublicarTest {
 
     @Test
     void rechazaUnaFranjaQueSeCruzaConOtraTutoriaDelTutor() {
-        tutoriaRepo.conflictoTutor = true;
+        tutoriaRepo.conflictoEstudiante = true;
 
         TutoriaValidacionException error = rechazada(form("1", MANANA, "10:00", "11:00", "ONLINE", "", "5"));
 

@@ -5,10 +5,20 @@ import cl.ucn.app.model.Estudiante;
 import cl.ucn.app.model.Rol;
 import cl.ucn.app.model.Usuario;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import jakarta.persistence.NoResultException;
+import jakarta.persistence.OptimisticLockException;
 import jakarta.persistence.TypedQuery;
 
+import java.util.Optional;
+
 public class RegistroRepositoryImpl implements RegistroRepository {
+
+    private final EstudianteRepository estudiantes;
+
+    public RegistroRepositoryImpl(EstudianteRepository estudiantes) {
+        this.estudiantes = estudiantes;
+    }
 
     @Override
     public boolean existeUsuarioConCorreo(String correo) {
@@ -16,8 +26,8 @@ public class RegistroRepositoryImpl implements RegistroRepository {
     }
 
     @Override
-    public boolean existeEstudianteConCorreo(String correo) {
-        return contar("SELECT COUNT(e) FROM Estudiante e WHERE LOWER(e.correo) = LOWER(:correo)", correo) > 0;
+    public Optional<Estudiante> buscarEstudiante(String correo) {
+        return estudiantes.findByCorreo(correo);
     }
 
     @Override
@@ -43,9 +53,18 @@ public class RegistroRepositoryImpl implements RegistroRepository {
             if (usuario.getRol() != null && usuario.getRol().getId() != null) {
                 usuario.setRol(em.getReference(Rol.class, usuario.getRol().getId()));
             }
-            em.persist(usuario);
-            estudiante.setUsuario(usuario);
-            em.persist(estudiante);
+            if (estudiante.getId() == null) {
+                em.persist(usuario);
+                estudiante.setUsuario(usuario);
+                em.persist(estudiante);
+            } else {
+                Estudiante ficha = em.find(Estudiante.class, estudiante.getId(), LockModeType.PESSIMISTIC_WRITE);
+                if (ficha == null || ficha.estaRegistrado() || !ficha.getCorreo().equalsIgnoreCase(usuario.getCorreo())) {
+                    throw new OptimisticLockException("La ficha académica cambió durante el registro.");
+                }
+                em.persist(usuario);
+                ficha.setUsuario(usuario);
+            }
             em.getTransaction().commit();
         } catch (Exception e) {
             if (em.getTransaction().isActive()) {

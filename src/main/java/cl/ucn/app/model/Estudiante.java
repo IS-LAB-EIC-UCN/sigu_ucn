@@ -30,6 +30,7 @@ public class Estudiante {
     private Usuario usuario;
 
     @ManyToMany(fetch = FetchType.LAZY)
+    @OrderBy("codigo")
     @JoinTable(
             name = "tut_estudiante_asignaturas",
             joinColumns = @JoinColumn(name = "estudiante_id"),
@@ -49,6 +50,10 @@ public class Estudiante {
 
     public boolean estaRegistrado() {
         return usuario != null;
+    }
+
+    public boolean cursaAsignatura(Long asignaturaId) {
+        return asignaturasCursadas.stream().anyMatch(a -> a.getId().equals(asignaturaId));
     }
 
     public Long getId() {

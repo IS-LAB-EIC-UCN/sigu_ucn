@@ -12,7 +12,7 @@ Cada equipo desarrollará un módulo funcional dentro del sistema, integrándose
 
 Antes de ejecutar el proyecto, asegúrese de tener instalado lo siguiente:
 
-- Java 17 o superior
+- Java 21
 - Maven 3.9 o superior
 - Docker
 - Docker Compose
@@ -26,7 +26,7 @@ sigu-ucn/
 ├── pom.xml
 ├── db/
 │   └── init/
-│       ├── 01_schema.sql
+│       ├── 01_scheme.sql
 │       └── 02_seed.sql
 ├── src/
 │   ├── main/
@@ -73,7 +73,7 @@ Esto hará lo siguiente:
 - levantará un contenedor PostgreSQL;
 - creará la base de datos `sigu_ucn`;
 - ejecutará automáticamente los scripts:
-  - `db/init/01_schema.sql`
+  - `db/init/01_scheme.sql`
   - `db/init/02_seed.sql`
 
 ### Verificar estado del contenedor
@@ -103,7 +103,7 @@ docker compose down -v
 docker compose up -d
 ```
 
-> **Importante:** los scripts de inicialización se ejecutan solo la primera vez que se crea la base de datos dentro del volumen. Si modifica `01_schema.sql` o `02_seed.sql`, deberá eliminar el volumen con `docker compose down -v`.
+> **Importante:** los scripts de inicialización se ejecutan solo la primera vez que se crea la base de datos dentro del volumen. El comando `docker compose down -v` elimina los datos del volumen. Para conservarlos, aplique solo los scripts pendientes.
 
 ---
 
@@ -137,16 +137,27 @@ mvn test
 
 ### Ejecutar pruebas de integración (módulo Tutorías, PostgreSQL real)
 
-Requieren la base levantada **desde cero** con los scripts de `db/init` (incluidos el seed `81_` y el índice `82_`):
+Requieren una base de pruebas inicializada con los scripts de `db/init`, incluidos los datos de `81_` y el índice de `82_`.
 
 ```bash
-docker compose down -v
 docker compose up -d
 mvn test -Pintegration
 ```
 
 Solo se ejecutan las clases etiquetadas con `@Tag("integration")` (`src/test/java/cl/ucn/app/integration/`).
 Cada prueba crea su propia asignatura `INT-xxxx` y la elimina al terminar.
+
+### Tutorías (grupo 8)
+
+Con Java 21, ejecute `PORT=7070 mvn compile exec:java -Dexec.mainClass="cl.ucn.app.main.Main"` si el puerto 7000 está ocupado. Abra `http://localhost:7070/tutorias`. Para otra base de pruebas, defina `SIGU_DB_URL` con la URL JDBC correspondiente.
+
+- El administrador puede agregar ramos en **Administración → Estudiantes**. El registro crea una cuenta sin asignaturas. En **Tutores** se certifican las asignaturas que el estudiante puede impartir.
+- Para una ficha sin cuenta, como la de Diego Soto, el administrador verifica la identidad en **Estudiantes** y genera un código de registro. El estudiante lo introduce con su correo en el registro y conserva los ramos precargados. El código vale 15 minutos y caduca si se reinicia la aplicación, se usa o se reemplaza.
+- Ana Rojas puede publicar Cálculo I. Bruno Castro y Carla Muñoz pueden reservarlo. Las cuentas de prueba se encuentran en `db/init/02_seed.sql` y `db/init/81_tutorias_seed.sql`.
+- En **Mi agenda** el estudiante puede cancelar su reserva con un motivo opcional. El tutor debe justificar la cancelación de una sesión. Ambas opciones se cierran al comenzar la clase.
+- Al finalizar, el tutor puede marcar presente o ausente a cada inscrito desde **Mi agenda**. En **Historial** se consultan las cancelaciones y las sesiones realizadas. Cada estudiante ve su propia asistencia.
+- Para probar asistencia en una base de demostración recién creada, ejecute `docker compose exec -T postgres psql -U postgres -d sigu_ucn < db/demo/asistencia.sql`. Agrega una sesión de ayer para Ana con Bruno y Carla si la franja está libre. No cambia sesiones existentes.
+- Los registros nuevos guardan un hash PBKDF2 con sal aleatoria. El inicio de sesión también admite las credenciales anteriores de la base común. No se migran automáticamente las cuentas existentes.
 
 ---
 
@@ -164,7 +175,7 @@ docker compose up -d
 
 ```bash
 mvn clean compile
-mvn exec:java -Dexec.mainClass="cl.ucn.app.Main"
+mvn exec:java -Dexec.mainClass="cl.ucn.app.main.Main"
 ```
 
 ### Paso 3: abrir en navegador
@@ -209,8 +220,9 @@ db/init/
 
 ### Archivos incluidos
 
-- `01_schema.sql`: crea la estructura base de tablas
+- `01_scheme.sql`: crea la estructura base de tablas
 - `02_seed.sql`: inserta datos iniciales
+- `80_tutorias_schema.sql`, `81_tutorias_seed.sql` y `82_tutorias_constraints.sql` crean las tablas, los datos iniciales y el índice de franjas de Tutorías.
 
 ---
 
