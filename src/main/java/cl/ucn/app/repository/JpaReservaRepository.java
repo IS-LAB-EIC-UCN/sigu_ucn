@@ -46,6 +46,38 @@ public class JpaReservaRepository implements ReservaRepository {
     }
 
     @Override
+    public List<Reserva> buscarTodas(Long espacioId, LocalDate fecha, String estado) {
+        StringBuilder jpql = new StringBuilder(
+                "SELECT r FROM Reserva r JOIN FETCH r.usuario JOIN FETCH r.espacio WHERE 1 = 1");
+        if (espacioId != null) {
+            jpql.append(" AND r.espacio.id = :espacioId");
+        }
+        if (fecha != null) {
+            jpql.append(" AND r.fechaReserva = :fecha");
+        }
+        if (estado != null) {
+            jpql.append(" AND r.estado = :estado");
+        }
+        jpql.append(" ORDER BY r.fechaReserva DESC, r.horaInicio DESC, r.id DESC");
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            TypedQuery<Reserva> query = em.createQuery(jpql.toString(), Reserva.class);
+            if (espacioId != null) {
+                query.setParameter("espacioId", espacioId);
+            }
+            if (fecha != null) {
+                query.setParameter("fecha", fecha);
+            }
+            if (estado != null) {
+                query.setParameter("estado", EstadoReserva.valueOf(estado));
+            }
+            return query.getResultList();
+        } finally {
+            em.close();
+        }
+    }
+
+    @Override
     public List<Reserva> buscarPendientes() {
         EntityManager em = JPAUtil.getEntityManager();
         try {

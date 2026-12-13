@@ -10,6 +10,9 @@ public interface ReservaRepository {
 
     List<Reserva> buscarPorUsuario(Long usuarioId, Long espacioId, LocalDate fecha, String estado);
 
+    /** RF-08: reservas de todos los usuarios; cada filtro es opcional (null = sin filtrar). */
+    List<Reserva> buscarTodas(Long espacioId, LocalDate fecha, String estado);
+
     List<Reserva> buscarPendientes();
 
     Reserva buscarPorId(Long id);
