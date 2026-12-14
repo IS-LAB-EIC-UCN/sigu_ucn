@@ -39,9 +39,7 @@ public class ProductoService {
         if (nombreNormalizado.length() > 100) {
             throw new IllegalArgumentException("El nombre del producto no puede superar los 100 caracteres.");
         }
-        if (precio == null || precio.signum() < 0) {
-            throw new IllegalArgumentException("El precio debe ser igual o superior a cero.");
-        }
+        Monto.validar(precio, "El precio");
         validarStock(stock);
         if (categoriaId == null || categoriaId <= 0) {
             throw new IllegalArgumentException("Debe seleccionar una categoría válida.");

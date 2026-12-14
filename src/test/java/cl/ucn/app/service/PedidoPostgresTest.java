@@ -92,6 +92,50 @@ class PedidoPostgresTest {
     }
 
     @Test
+    void totalFueraDeRangoRevierteLaCreacionYLaAdicion() {
+        cafe.setPrecio(new BigDecimal("50000000"));
+        productoRepository.update(cafe);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> pedidos.crearPedido(cajero, Map.of(cafe.getId(), 2)));
+        assertEquals(5, stock(cafe));
+
+        Pedido pedido = pedidos.crearPedido(cajero, Map.of(cafe.getId(), 1));
+        assertThrows(IllegalArgumentException.class,
+                () -> pedidos.agregarProductos(pedido.getId(), Map.of(cafe.getId(), 1)));
+
+        Pedido guardado = pedidos.buscarPedido(pedido.getId());
+        assertEquals(1, detalle(guardado, cafe).getCantidad());
+        assertEquals(new BigDecimal("50000000.00"), guardado.getTotal());
+        assertEquals(4, stock(cafe));
+    }
+
+    @Test
+    void agregarNoDesbordaLaCantidadAcumuladaTrasReponerStock() {
+        cafe.setPrecio(BigDecimal.ZERO);
+        cafe.setStock(Integer.MAX_VALUE);
+        productoRepository.update(cafe);
+        Pedido pedido = pedidos.crearPedido(cajero, Map.of(cafe.getId(), Integer.MAX_VALUE));
+        productos.actualizarStock(cafe.getId(), 1);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> pedidos.agregarProductos(pedido.getId(), Map.of(cafe.getId(), 1)));
+
+        assertEquals(Integer.MAX_VALUE, detalle(pedidos.buscarPedido(pedido.getId()), cafe).getCantidad());
+        assertEquals(1, stock(cafe));
+    }
+
+    @Test
+    void anularNoDesbordaElStockSiHuboUnaReposicion() {
+        Pedido pedido = pedidos.crearPedido(cajero, Map.of(cafe.getId(), 1));
+        productos.actualizarStock(cafe.getId(), Integer.MAX_VALUE);
+
+        assertThrows(IllegalArgumentException.class, () -> pedidos.anularPedido(pedido.getId()));
+        assertEquals(Integer.MAX_VALUE, stock(cafe));
+        assertEquals("PENDIENTE", pedidos.buscarPedido(pedido.getId()).getEstado());
+    }
+
+    @Test
     void stockInsuficienteNoCambiaNada() {
         // el café alcanza y se procesa primero: si no hubiera rollback, su stock quedaría descontado
         assertThrows(IllegalArgumentException.class,

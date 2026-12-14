@@ -63,13 +63,13 @@ public class PedidoService {
 
         return pedidoRepository.enTransaccion(tx -> {
             Pedido pedido = new Pedido(usuario);
-            // orden por id: dos pedidos simultáneos bloquean los productos en el mismo
-            // orden y no se traban
+            // Se bloquean los productos en el mismo orden al crear, agregar y anular.
             for (Map.Entry<Long, Integer> item : new TreeMap<>(productos).entrySet()) {
                 Producto producto = descontarStock(tx, item.getKey(), item.getValue());
                 pedido.getDetalles().add(new DetallePedido(pedido, producto, item.getValue(), producto.getPrecio()));
             }
             pedido.recalcularTotal();
+            Monto.validar(pedido.getTotal(), "El total del pedido");
             tx.guardarNuevo(pedido);
             return pedido;
         });
@@ -92,14 +92,15 @@ public class PedidoService {
                         .filter(d -> d.getProducto().getId().equals(producto.getId()))
                         .findFirst().orElse(null);
                 if (existente != null) {
-                    // se mantiene el precio registrado al crear el pedido (decisión del grupo)
-                    existente.setCantidad(existente.getCantidad() + item.getValue());
+                    // Se conserva el precio de la primera unidad del pedido.
+                    existente.setCantidad(sumarUnidades(existente.getCantidad(), item.getValue()));
                 } else {
                     pedido.getDetalles()
                             .add(new DetallePedido(pedido, producto, item.getValue(), producto.getPrecio()));
                 }
             }
             pedido.recalcularTotal();
+            Monto.validar(pedido.getTotal(), "El total del pedido");
             return pedido;
         });
     }
@@ -140,11 +141,18 @@ public class PedidoService {
             detalles.sort(Comparator.comparing(d -> d.getProducto().getId()));
             for (DetallePedido d : detalles) {
                 Producto producto = bloquearProducto(tx, d.getProducto().getId());
-                producto.setStock(producto.getStock() + d.getCantidad());
+                producto.setStock(sumarUnidades(producto.getStock(), d.getCantidad()));
             }
             pedido.setEstado("ANULADO");
             return pedido;
         });
+    }
+
+    private int sumarUnidades(int actuales, int adicionales) {
+        if (adicionales > Integer.MAX_VALUE - actuales) {
+            throw new IllegalArgumentException("La cantidad supera el máximo de unidades permitido.");
+        }
+        return actuales + adicionales;
     }
 
     private void validarProductos(Map<Long, Integer> productos) {

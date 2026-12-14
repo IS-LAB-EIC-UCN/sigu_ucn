@@ -116,7 +116,7 @@ content = @`
                                             <input type="number"
                                                    name="cantidad"
                                                    class="caf-input caf-input-qty inp-cant-pedido"
-                                                   data-precio="${p.getPrecio().toPlainString()}"
+                                                   data-centavos="${p.getPrecio().movePointRight(2).longValueExact()}"
                                                    min="0"
                                                    max="${p.getStock()}"
                                                    value="0"
@@ -308,7 +308,7 @@ content = @`
                     <h3>Registrar nuevo producto</h3>
                     <form method="post" action="/cafeteria/productos" class="caf-inline">
                         <input type="text" name="nombre" placeholder="Nombre del producto" class="caf-input" required>
-                        <input type="number" name="precio" min="0" step="0.01" placeholder="Precio" class="caf-input" required>
+                        <input type="number" name="precio" min="0" max="99999999.99" step="0.01" placeholder="Precio" class="caf-input" required>
                         <input type="number" name="stock" min="0" placeholder="Stock inicial" class="caf-input caf-input-qty" required>
                         <select name="categoriaId" class="caf-select" required>
                             <option value="">-- Categoría --</option>
@@ -375,20 +375,28 @@ content = @`
         @endif
     </section>
 
-    <script>
-        $(function () {
-            $('.inp-cant-pedido').on('input change', function () {
-                let total = 0;
-                $('.inp-cant-pedido').each(function () {
-                    const precio = parseFloat($(this).data('precio')) || 0;
-                    const cant = parseInt($(this).val(), 10) || 0;
-                    if (cant > 0) {
-                        total += precio * cant;
+    @if(puedePedidos)
+        <script>
+            const formulario = document.getElementById('form-crear-pedido');
+            const estimado = document.getElementById('total-estimado-pedido');
+
+            function actualizarTotal() {
+                let centavos = 0;
+                for (const campo of formulario.querySelectorAll('.inp-cant-pedido')) {
+                    if (!campo.validity.valid) {
+                        estimado.textContent = 'Revise las cantidades';
+                        return;
                     }
-                });
-                $('#total-estimado-pedido').text('$' + total.toFixed(2));
-            });
-        });
-    </script>
+                    centavos += Number(campo.dataset.centavos) * Number(campo.value);
+                }
+                estimado.textContent = centavos > 9999999999
+                    ? 'El total supera el máximo permitido'
+                    : '$' + (centavos / 100).toFixed(2);
+            }
+
+            formulario.addEventListener('input', actualizarTotal);
+            actualizarTotal();
+        </script>
+    @endif
 `
 )

@@ -310,7 +310,11 @@ public class CafeteriaController {
             if (cantidad < 0) {
                 throw new IllegalArgumentException("La cantidad no puede ser negativa.");
             }
-            items.merge(parseId(idTxt, "producto"), cantidad, Integer::sum);
+            try {
+                items.merge(parseId(idTxt, "producto"), cantidad, Math::addExact);
+            } catch (ArithmeticException e) {
+                throw new IllegalArgumentException("La cantidad solicitada supera el máximo permitido.");
+            }
         }
         if (items.isEmpty()) {
             throw new IllegalArgumentException("Debe incluir al menos un producto con cantidad mayor a cero.");

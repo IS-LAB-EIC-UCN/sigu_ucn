@@ -37,7 +37,7 @@ class ProductoServiceTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"0", "1500.50"})
+    @ValueSource(strings = {"0", "1500.50", "99999999.99", "12.340"})
     void registraProductoConCategoriaExistenteYAdmitePrecioYStockCero(String valor) {
         Categoria categoria = new Categoria("Bebidas", null);
         when(categorias.findById(1L)).thenReturn(categoria);
@@ -60,6 +60,8 @@ class ProductoServiceTest {
                 Arguments.of("a".repeat(101), BigDecimal.ONE, 1, 1L),
                 Arguments.of("Café", null, 1, 1L),
                 Arguments.of("Café", new BigDecimal("-0.01"), 1, 1L),
+                Arguments.of("Café", new BigDecimal("1500.005"), 1, 1L),
+                Arguments.of("Café", new BigDecimal("100000000"), 1, 1L),
                 Arguments.of("Café", BigDecimal.ONE, null, 1L),
                 Arguments.of("Café", BigDecimal.ONE, -1, 1L),
                 Arguments.of("Café", BigDecimal.ONE, 1, null),
