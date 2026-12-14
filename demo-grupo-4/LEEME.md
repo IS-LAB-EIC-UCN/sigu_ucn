@@ -26,7 +26,7 @@ Esta carpeta existe solo en la rama `demo-grupo-4`, que sale de `grupo-4`. Sirve
 3. Compilar y levantar la app con Maven.
 4. Abrir `http://localhost:7000` y seguir `GUION-DEMO.md`.
 
-Los comandos exactos están en `COMANDOS.md`.
+Los comandos exactos están en `COMANDOS.md`. Al inicio de ese archivo hay un bloque "Todo de una" que limpia la base y levanta la app con un solo copiar y pegar.
 
 ## Usuarios de prueba
 
@@ -57,7 +57,7 @@ La sesión se guarda en una cookie. Dos pestañas del mismo navegador comparten 
 
 La base guarda los tickets de los ensayos anteriores, y `mvn test` también avanza la numeración aunque borre sus propios tickets. Para partir de cero hay dos formas, explicadas en la sección 4 de `COMANDOS.md`:
 
-- Reinicio completo: detén la app, corre `docker compose down -v` y luego `docker compose up -d`, y vuelve a levantar la app. Esto borra todos los datos de la base local.
+- Reinicio completo: detén la app y pega el bloque "Todo de una" de `COMANDOS.md`, que borra la base, la vuelve a crear y levanta la app. Esto borra todos los datos de la base local.
 - Solo tickets, sin apagar nada: `docker exec sigu_ucn_postgres psql -U postgres -d sigu_ucn -c "TRUNCATE tickets RESTART IDENTITY CASCADE; DELETE FROM usuarios WHERE id > 4;"`. Borra los tickets, su historial, sus comentarios y los usuarios registrados en los ensayos, y deja los 4 usuarios de prueba.
 
 ### El log muestra muchísimas líneas DEBUG

@@ -6,10 +6,7 @@ Antes de empezar, la base debe estar limpia y la app levantada (ver `COMANDOS.md
 
 ## Preparación (antes de que te toque presentar)
 
-1. Limpia la base y levanta la app (sección 4 de `COMANDOS.md`). Con la app detenida:
-   - `docker compose down -v`
-   - `docker compose up -d`
-   - levanta la app con el comando de `COMANDOS.md`.
+1. Limpia la base y levanta la app con un solo comando: el bloque "Todo de una" al inicio de `COMANDOS.md`. Antes, detén la app si estaba corriendo.
 
    Si la app ya está corriendo y solo quieres borrar los tickets de los ensayos, basta con:
    - `docker exec sigu_ucn_postgres psql -U postgres -d sigu_ucn -c "TRUNCATE tickets RESTART IDENTITY CASCADE; DELETE FROM usuarios WHERE id > 4;"`

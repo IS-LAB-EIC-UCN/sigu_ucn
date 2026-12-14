@@ -2,6 +2,28 @@
 
 Todos los comandos se corren desde la carpeta raíz del proyecto (`sigu_ucn/`), salvo el primero.
 
+## Todo de una: base limpia y app arriba
+
+Para empezar la demo. Si la app ya estaba corriendo, detenla antes con `Ctrl+C`. Luego, desde la carpeta `sigu_ucn/`, copia y pega el bloque de tu sistema.
+
+Linux o macOS:
+
+```bash
+docker compose down -v && docker compose up -d && echo "Esperando a PostgreSQL..." && until docker exec sigu_ucn_postgres pg_isready -h localhost -U postgres -q 2>/dev/null; do sleep 1; done && MAVEN_OPTS="-Duser.timezone=America/Santiago" mvn clean compile exec:java -Dexec.mainClass="cl.ucn.app.main.Main"
+```
+
+Windows (PowerShell):
+
+```powershell
+docker compose down -v; docker compose up -d; Write-Host "Esperando a PostgreSQL..."; do { Start-Sleep 1; docker exec sigu_ucn_postgres pg_isready -h localhost -U postgres -q 2>$null } until ($LASTEXITCODE -eq 0); $env:MAVEN_OPTS="-Duser.timezone=America/Santiago"; mvn clean compile exec:java "-Dexec.mainClass=cl.ucn.app.main.Main"
+```
+
+En orden: borra la base con todos sus datos, la vuelve a crear (tablas, 4 usuarios de prueba y las 9 migraciones), espera a que PostgreSQL termine de crearla, compila y arranca la app en `http://localhost:7000`. PostgreSQL solo acepta conexiones cuando terminó de correr las migraciones, así la app nunca parte con la base a medias. La terminal queda mostrando el log de la app; déjala abierta durante la demo.
+
+Con la base limpia, el ticket de la demo será el #1. Si es la primera vez en ese PC, Maven descarga las dependencias y tarda unos minutos más.
+
+Las secciones siguientes explican cada paso por separado.
+
 ## 1. Traer el código
 
 ```bash
@@ -136,20 +158,3 @@ Las pruebas de integración borran los tickets que crean, pero no reinician la n
 docker compose down
 ```
 Apaga y elimina el contenedor, pero **conserva** los datos (el volumen). Para borrar también los datos, usa `docker compose down -v`.
-
-## Resumen rápido (Linux o macOS)
-
-Ya incluye el reinicio completo de la base (opción A de la sección 4).
-
-```bash
-docker compose down -v
-```
-```bash
-docker compose up -d
-```
-```bash
-mvn clean compile
-```
-```bash
-MAVEN_OPTS="-Duser.timezone=America/Santiago" mvn exec:java -Dexec.mainClass="cl.ucn.app.main.Main"
-```
