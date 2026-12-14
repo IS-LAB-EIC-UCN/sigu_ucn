@@ -86,8 +86,12 @@ public class Ticket {
             throw new IllegalStateException("No se puede modificar un ticket cerrado.");
         }
 
-        if (estado != EstadoTicket.CREADO && estado != EstadoTicket.ASIGNADO) {
+        if (!estado.admiteAsignacion()) {
             throw new IllegalStateException("El ticket no está disponible para asignación.");
+        }
+
+        if (mismoUsuario(tecnicoAsignado, tecnico)) {
+            throw new IllegalStateException("El ticket ya está asignado a ese técnico.");
         }
 
         EstadoTicket anterior = estado;
@@ -179,13 +183,13 @@ public class Ticket {
         boolean tecnico = RolesSoporte.esTecnico(actor) && mismoUsuario(tecnicoAsignado, actor);
 
         if (!propietario && !tecnico) {
-            throw new SecurityException("Solo el solicitante o el técnico asignado"
+            throw new SecurityException("Solo el solicitante o el técnico asignado "
                     + "pueden acceder a los comentarios.");
         }
     }
 
     public boolean estaCerrado() {
-        return estado == EstadoTicket.CERRADO;
+        return estado.esFinal();
     }
 
     private void validarCierrePorTecnico(Usuario tecnico) {

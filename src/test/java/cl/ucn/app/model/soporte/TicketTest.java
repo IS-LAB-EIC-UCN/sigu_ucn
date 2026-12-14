@@ -55,6 +55,15 @@ class TicketTest {
     }
 
     @Test
+    void asignarTecnico_mismoTecnicoYaAsignado_lanzaIllegalStateYNoDuplicaHistorial() {
+        ticket.asignarTecnico(tecnico, admin);
+        int entradas = ticket.getHistorial().size();
+
+        assertThrows(IllegalStateException.class, () -> ticket.asignarTecnico(tecnico, admin));
+        assertEquals(entradas, ticket.getHistorial().size());
+    }
+
+    @Test
     void iniciarResolucion_porOtroTecnico_lanzaSecurityException() {
         ticket.asignarTecnico(tecnico, admin);
 
