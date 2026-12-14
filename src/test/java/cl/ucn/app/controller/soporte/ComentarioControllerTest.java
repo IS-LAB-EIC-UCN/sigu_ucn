@@ -1,9 +1,7 @@
 package cl.ucn.app.controller.soporte;
 
 import com.fasterxml.jackson.core.JsonParseException;
-import cl.ucn.app.model.soporte.EstadoTicket;
 import cl.ucn.app.model.soporte.ComentarioDetalle;
-import cl.ucn.app.model.soporte.PrioridadTicket;
 import cl.ucn.app.model.soporte.Ticket;
 import cl.ucn.app.service.soporte.ComentarioService;
 import cl.ucn.app.service.soporte.HistorialService;
@@ -19,7 +17,6 @@ import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verifyNoInteractions;

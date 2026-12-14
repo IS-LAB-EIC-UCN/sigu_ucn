@@ -219,11 +219,8 @@ public class Ticket {
 
     public Long getId() {return id;}
     public String getTitulo() {return titulo;}
-    public String getDescripcion() {return descripcion;}
     public EstadoTicket getEstado() {return estado;}
-    public LocalDateTime getFechaCreacion() {return fechaCreacion;}
     public Usuario getUsuario() {return usuario;}
-    public Usuario getTecnicoAsignado() {return tecnicoAsignado;}
     public Categoria getCategoria() {return categoria;}
     public PrioridadTicket getPrioridad() {return prioridad;}
     public String getResolucion() {return resolucion;}
