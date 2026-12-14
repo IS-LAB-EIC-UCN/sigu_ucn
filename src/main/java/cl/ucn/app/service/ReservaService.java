@@ -1,46 +1,56 @@
 package cl.ucn.app.service;
 
 import cl.ucn.app.model.Espacio;
+import cl.ucn.app.model.Reserva;
 import cl.ucn.app.model.Usuario;
 import cl.ucn.app.repository.EspacioRepository;
 import cl.ucn.app.repository.ReservaRepository;
 import cl.ucn.app.repository.UsuarioRepository;
+import cl.ucn.app.service.reglas.ReglaReserva;
+import cl.ucn.app.service.reglas.ReglaSinConflicto;
+import cl.ucn.app.service.reglas.ReglasReservaFactory;
 import jakarta.persistence.PersistenceException;
-import java.time.LocalTime;
-
-import cl.ucn.app.model.Reserva;
 
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
 public class ReservaService {
-    static final String MENSAJE_CONFLICTO = "La sala ya tiene una reserva en el horario solicitado. Elija otro horario u otra sala.";
+
+    static final String MENSAJE_CONFLICTO = ReglaSinConflicto.MENSAJE_CONFLICTO;
     private static final String RESTRICCION_SIN_SOLAPE = "excl_reservas_sin_solape";
 
     private final ReservaRepository reservaRepository;
     private final Clock reloj;
     private final UsuarioRepository usuarioRepository;
     private final EspacioRepository espacioRepository;
+    private final List<ReglaReserva> reglas;
 
-    ////////////////////////
+    /** Usa las reglas estándar del módulo (ver ReglasReservaFactory). */
+    public ReservaService(ReservaRepository reservaRepository, Clock reloj,
+                          UsuarioRepository usuarioRepository, EspacioRepository espacioRepository) {
+        this(reservaRepository, reloj, usuarioRepository, espacioRepository,
+                ReglasReservaFactory.crear(reloj, reservaRepository));
+    }
 
-    public ReservaService(ReservaRepository reservaRepository, Clock reloj, UsuarioRepository usuarioRepository,EspacioRepository espacioRepository) {
+    /** Permite indicar otras reglas, por ejemplo en las pruebas o al agregar una nueva (RNF-09). */
+    public ReservaService(ReservaRepository reservaRepository, Clock reloj,
+                          UsuarioRepository usuarioRepository, EspacioRepository espacioRepository,
+                          List<ReglaReserva> reglas) {
         this.reservaRepository = Objects.requireNonNull(reservaRepository);
         this.reloj = Objects.requireNonNull(reloj);
         this.usuarioRepository = Objects.requireNonNull(usuarioRepository);
         this.espacioRepository = Objects.requireNonNull(espacioRepository);
+        this.reglas = List.copyOf(Objects.requireNonNull(reglas));
     }
 
-    ////////creacion de reservas
-
-    public Reserva crearReserva(Long usuarioId, Long espacioId,LocalDate fecha, LocalTime horaInicio,LocalTime horaFin, String motivo) {
-        /*Validacion basiquita */
-        if (usuarioId == null || espacioId == null ||
-                fecha == null || horaInicio == null || horaFin == null) {
+    public Reserva crearReserva(Long usuarioId, Long espacioId, LocalDate fecha,
+                                LocalTime horaInicio, LocalTime horaFin, String motivo) {
+        if (usuarioId == null || espacioId == null || fecha == null || horaInicio == null || horaFin == null) {
             throw new ReservaException("Faltan datos obligatorios para crear la reserva.");
         }
 
@@ -48,44 +58,22 @@ public class ReservaService {
             throw new ReservaException("Debe indicar el motivo de la reserva.");
         }
 
-        /*fecha y hora*/
-        LocalDateTime inicio = LocalDateTime.of(fecha, horaInicio);
-
-        if (!inicio.isAfter(LocalDateTime.now(reloj))) {
-            throw new ReservaException("La reserva debe comenzar en una fecha y hora futura.");
-        }
-
-        if (!horaFin.isAfter(horaInicio)) {
-            throw new ReservaException("La hora de término debe ser posterior a la hora de inicio.");
-        }
-
-        /*existe el usuario?*/
         Usuario usuario = usuarioRepository.findById(usuarioId);
-
         if (usuario == null) {
             throw new ReservaException("El usuario no existe.");
         }
 
-        /*  sala existe y esta hailitada?*/
         Espacio espacio = espacioRepository.findById(espacioId);
-
         if (espacio == null) {
             throw new ReservaException("La sala solicitada no existe.");
         }
 
-        if (!Boolean.TRUE.equals(espacio.getDisponible())) {
-            throw new ReservaException("La sala no está disponible.");
+        // Fecha futura, horario válido, sala habilitada y sin conflicto: cada una es una clase aparte
+        for (ReglaReserva regla : reglas) {
+            regla.validar(fecha, horaInicio, horaFin, espacioId, espacio);
         }
 
-        /*  reservas superpuestas*/
-        if (reservaRepository.existeConflicto(espacioId, fecha, horaInicio, horaFin)) {
-            throw new ReservaException(MENSAJE_CONFLICTO);
-        }
-
-        /*Crear y guardar la reserva*/
-        Reserva reserva = new Reserva(
-                fecha, horaInicio, horaFin, motivo.trim(), usuario, espacio
-        );
+        Reserva reserva = new Reserva(fecha, horaInicio, horaFin, motivo.trim(), usuario, espacio);
 
         try {
             reservaRepository.guardar(reserva);
@@ -115,11 +103,10 @@ public class ReservaService {
         return false;
     }
 
-
-    ///////////////////
     public List<Reserva> listarMisReservas(Long usuarioId, Long espacioId, LocalDate fecha, String estado) {
         return reservaRepository.buscarPorUsuario(usuarioId, espacioId, fecha, estado);
     }
+
     public boolean puedeCancelarse(Reserva reserva) {
         return motivoNoCancelable(reserva).isEmpty();
     }
