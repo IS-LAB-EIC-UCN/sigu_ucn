@@ -6,6 +6,7 @@ CREATE TABLE roles (
 CREATE TABLE usuarios (
                           id BIGSERIAL PRIMARY KEY,
                           nombre VARCHAR(100) NOT NULL,
+                          rut VARCHAR(20),
                           correo VARCHAR(120) NOT NULL UNIQUE,
                           password VARCHAR(255) NOT NULL,
                           activo BOOLEAN NOT NULL DEFAULT TRUE,
