@@ -75,14 +75,54 @@ Arranca el servidor Javalin en `http://localhost:7000`. `MAVEN_OPTS` fija la zon
 
 Para comprobar que respondió, abre `http://localhost:7000` en el navegador: debe llevarte a la pantalla de inicio de sesión.
 
-## 4. Pruebas automáticas (opcional, antes de la demo)
+## 4. Limpiar la base antes de la demo
+
+Hazlo justo antes de presentar, sobre todo si ensayaste en el mismo PC. Con la base limpia, el ticket de la demo será el #1. Además, el paso opcional de HU06 registra el RUT `11111111-1`, y si quedó guardado de un ensayo, la app lo rechazará como repetido.
+
+### Opción A: reinicio completo (recomendada)
+
+Borra la base entera y la vuelve a crear desde cero, como la primera vez.
+
+1. Detén la app con `Ctrl+C` en su terminal. Si sigue corriendo, se queda con conexiones a una base que ya no existe.
+
+```bash
+docker compose down -v
+```
+Apaga PostgreSQL y borra el volumen con todos los datos.
+
+```bash
+docker compose up -d
+```
+Crea la base otra vez: tablas, usuarios de prueba y las 9 migraciones del Grupo 4. Tarda unos segundos.
+
+```bash
+docker exec sigu_ucn_postgres psql -U postgres -d sigu_ucn -c "select count(*) as tickets from tickets"
+```
+Comprueba que la base quedó vacía: debe decir `0`. Si aparece `relation "tickets" does not exist`, espera unos segundos y repítelo, porque las migraciones todavía están corriendo.
+
+2. Levanta la app de nuevo con el comando de la sección 3.
+
+### Opción B: borrar solo los tickets (rápida)
+
+No apaga nada y sirve en Linux, macOS y Windows. Úsala si la base ya está creada y solo quieres sacar lo que dejaron los ensayos.
+
+```bash
+docker exec sigu_ucn_postgres psql -U postgres -d sigu_ucn -c "TRUNCATE tickets RESTART IDENTITY CASCADE; DELETE FROM usuarios WHERE id > 4;"
+```
+`TRUNCATE ... RESTART IDENTITY CASCADE` borra todos los tickets, su historial y sus comentarios, y reinicia la numeración para que el próximo ticket sea el #1. `DELETE FROM usuarios WHERE id > 4` borra los usuarios registrados en los ensayos y deja los 4 de prueba (admin, docente, estudiante y técnico). Debe responder `TRUNCATE TABLE` y `DELETE` seguido de un número. La app puede seguir corriendo; solo recarga las páginas abiertas.
+
+Si el `DELETE` falla con un error de llave foránea (`violates foreign key constraint`), algún usuario de ensayo quedó usado en otra parte de la base. En ese caso usa la opción A.
+
+## 5. Pruebas automáticas (opcional, antes de la demo)
 
 ```bash
 mvn test
 ```
 Corre las 89 pruebas: 84 unitarias (JUnit 5 y Mockito) y 5 de integración contra PostgreSQL. Con la base levantada deben pasar todas. Si la base está apagada, las 5 de integración se saltan en vez de fallar. Córrelo con la app detenida o en otra terminal.
 
-## 5. Apagar todo al terminar
+Las pruebas de integración borran los tickets que crean, pero no reinician la numeración. Si corres `mvn test` antes de la demo, limpia la base después (sección 4) para que el ticket de la demo sea el #1.
+
+## 6. Apagar todo al terminar
 
 - `Ctrl+C` en la terminal de la app la detiene.
 
@@ -92,6 +132,8 @@ docker compose down
 Apaga y elimina el contenedor, pero **conserva** los datos (el volumen). Para borrar también los datos, usa `docker compose down -v`.
 
 ## Resumen rápido (Linux o macOS)
+
+Ya incluye el reinicio completo de la base (opción A de la sección 4).
 
 ```bash
 docker compose down -v

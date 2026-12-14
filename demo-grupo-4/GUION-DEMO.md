@@ -6,7 +6,15 @@ Antes de empezar, la base debe estar limpia y la app levantada (ver `COMANDOS.md
 
 ## Preparación (antes de que te toque presentar)
 
-1. Corre `docker compose down -v`, `docker compose up -d` y levanta la app.
+1. Limpia la base y levanta la app (sección 4 de `COMANDOS.md`). Con la app detenida:
+   - `docker compose down -v`
+   - `docker compose up -d`
+   - levanta la app con el comando de `COMANDOS.md`.
+
+   Si la app ya está corriendo y solo quieres borrar los tickets de los ensayos, basta con:
+   - `docker exec sigu_ucn_postgres psql -U postgres -d sigu_ucn -c "TRUNCATE tickets RESTART IDENTITY CASCADE; DELETE FROM usuarios WHERE id > 4;"`
+
+   Si corriste `mvn test`, limpia después de las pruebas, no antes.
 2. Abre las tres ventanas (ver "Sesiones" en `LEEME.md`) e inicia sesión en cada una:
    - **Ventana A**, estudiante: `estudiante@sigu.cl`
    - **Ventana B**, administrador: `admin@sigu.cl`
