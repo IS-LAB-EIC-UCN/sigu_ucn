@@ -149,19 +149,20 @@ docker compose up -d
 
 ### Paso 2: aplicar las migraciones del Grupo 3 (Talleres)
 
-**En PowerShell o la terminal de IntelliJ (Windows):**
-
-```powershell
-Get-Content db/migrations/G3_V001__create_talleres_inscripciones.sql | docker exec -i sigu_ucn_postgres psql -U postgres -d sigu_ucn
-Get-Content db/migrations/G3_V002__seed_talleres.sql | docker exec -i sigu_ucn_postgres psql -U postgres -d sigu_ucn
-```
-
-**En Linux / macOS / Git Bash:**
+Se copian los scripts dentro del contenedor y `psql` los lee directamente. Así la terminal no
+altera la codificación y las tildes y la ñ se guardan bien. Los comandos son los mismos en
+PowerShell, la terminal de IntelliJ, Git Bash, Linux y macOS:
 
 ```bash
-docker exec -i sigu_ucn_postgres psql -U postgres -d sigu_ucn < db/migrations/G3_V001__create_talleres_inscripciones.sql
-docker exec -i sigu_ucn_postgres psql -U postgres -d sigu_ucn < db/migrations/G3_V002__seed_talleres.sql
+docker cp db/migrations/G3_V001__create_talleres_inscripciones.sql sigu_ucn_postgres:/tmp/
+docker cp db/migrations/G3_V002__seed_talleres.sql sigu_ucn_postgres:/tmp/
+docker cp db/migrations/G3_V003__docentes_salas_propuestas.sql sigu_ucn_postgres:/tmp/
+docker exec sigu_ucn_postgres psql -U postgres -d sigu_ucn -f /tmp/G3_V001__create_talleres_inscripciones.sql
+docker exec sigu_ucn_postgres psql -U postgres -d sigu_ucn -f /tmp/G3_V002__seed_talleres.sql
+docker exec sigu_ucn_postgres psql -U postgres -d sigu_ucn -f /tmp/G3_V003__docentes_salas_propuestas.sql
 ```
+
+> **Nota (Windows):** no usar `Get-Content archivo.sql | docker exec ...` en Windows PowerShell 5.1, ya que lee el archivo como ANSI y daña los acentos de los datos de prueba. Si la base ya se había cargado antes con ese comando, recrearla con `docker compose down -v` y `docker compose up -d` antes de volver a aplicar las migraciones.
 
 ### Paso 3: compilar y ejecutar la aplicación Java
 

@@ -3,6 +3,8 @@
 -- Las fechas son relativas a CURRENT_DATE para que siempre sean futuras.
 -- =====================================================================
 
+SET client_encoding = 'UTF8';
+
 INSERT INTO usuarios (nombre, correo, password, activo, rol_id) VALUES
     ('Participante Uno',  'g3.participante1@sigu.cl', 'part123', TRUE, 3),
     ('Participante Dos',  'g3.participante2@sigu.cl', 'part123', TRUE, 3);

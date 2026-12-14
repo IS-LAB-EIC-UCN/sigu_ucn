@@ -4,6 +4,8 @@
 -- Aplicar sobre una base ya inicializada con db/init/01_scheme.sql
 -- =====================================================================
 
+SET client_encoding = 'UTF8';
+
 CREATE TABLE talleres (
     id            BIGSERIAL PRIMARY KEY,
     nombre        VARCHAR(120) NOT NULL,

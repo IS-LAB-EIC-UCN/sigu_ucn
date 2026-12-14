@@ -14,7 +14,7 @@
 .tl-alert-error { background: #ffe6e6; color: #8f1d1d; border: 1px solid #efb7b7; }
 .tl-filtros { display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap; background: #fff; padding: 14px; border-radius: 10px; border: 1px solid #e2e7ef; margin: 16px 0; }
 .tl-filtros label, .tl-form label { display: flex; flex-direction: column; gap: 4px; font-weight: bold; font-size: 0.9rem; }
-.tl-filtros select, .tl-filtros input, .tl-form input, .tl-form textarea { padding: 8px 10px; border: 1px solid #c9d2df; border-radius: 8px; font-weight: normal; font-size: 0.95rem; }
+.tl-filtros select, .tl-filtros input, .tl-form input, .tl-form select, .tl-form textarea { padding: 8px 10px; border: 1px solid #c9d2df; border-radius: 8px; font-weight: normal; font-size: 0.95rem; }
 .tl-tabla { width: 100%; border-collapse: collapse; background: #fff; border-radius: 10px; overflow: hidden; border: 1px solid #e2e7ef; margin-bottom: 24px; }
 .tl-tabla th, .tl-tabla td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #eef1f6; }
 .tl-tabla th { background: #f0f3f9; font-size: 0.85rem; text-transform: uppercase; color: #4a5568; }
@@ -24,6 +24,8 @@
 .tl-badge-lleno { background: #fff1e0; color: #8a4b00; }
 .tl-badge-espera { background: #fff8d6; color: #7a6000; }
 .tl-badge-anulada { background: #eceff3; color: #5a6270; }
+.tl-badge-urgente { background: #ffe6e6; color: #8f1d1d; font-weight: bold; }
+.tl-ayuda { font-weight: normal; font-size: 0.82rem; color: #4a5568; }
 .tl-card { background: #fff; border: 1px solid #e2e7ef; border-radius: 12px; padding: 20px; margin: 16px 0 24px; }
 .tl-datos { display: grid; grid-template-columns: 180px 1fr; gap: 8px 16px; margin: 0 0 18px; }
 .tl-datos dt { font-weight: bold; color: #4a5568; }

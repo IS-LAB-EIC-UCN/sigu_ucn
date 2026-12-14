@@ -19,7 +19,7 @@ public class ReglaSinSolapamiento implements ReglaInscripcion {
         Taller nuevoTaller = solicitud.taller();
         for (Inscripcion existente : solicitud.inscripcionesVigentes()) {
             Taller tallerExistente = existente.getTaller();
-            if (Objects.equals(tallerExistente.getId(), nuevoTaller.getId())) {
+            if (Objects.equals(tallerExistente.getId(), nuevoTaller.getId()) || !tallerExistente.estaActivo()) {
                 continue;
             }
             if (tallerExistente.seSolapaCon(nuevoTaller)) {

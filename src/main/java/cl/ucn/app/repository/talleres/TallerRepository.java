@@ -26,4 +26,13 @@ public interface TallerRepository {
     Optional<TallerResumen> findResumenById(Long id);
 
     List<String> listarCategorias();
+
+    /** Talleres activos asignados a un docente específico. */
+    List<TallerResumen> findByDocente(Long docenteId);
+
+    /** Propuestas enviadas por docentes que esperan aprobación del administrador. */
+    List<Taller> findPropuestasPendientes();
+
+    /** Propuestas enviadas por un docente específico (pendientes o rechazadas). */
+    List<Taller> findPropuestasByDocente(Long docenteId);
 }

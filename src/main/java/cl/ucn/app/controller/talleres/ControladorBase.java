@@ -32,6 +32,17 @@ abstract class ControladorBase {
         return sesion;
     }
 
+    /** Devuelve el usuario si es docente; si no, redirige con un mensaje de error. */
+    protected Optional<SesionUsuario> requerirDocente(Context ctx) {
+        Optional<SesionUsuario> sesion = requerirSesion(ctx);
+        if (sesion.isPresent() && !sesion.get().esDocente()) {
+            flashError(ctx, "Solo los docentes pueden acceder a esta sección.");
+            ctx.redirect("/talleres");
+            return Optional.empty();
+        }
+        return sesion;
+    }
+
     protected void flashOk(Context ctx, String mensaje) {
         ctx.sessionAttribute(FLASH_OK, mensaje);
     }
@@ -40,12 +51,14 @@ abstract class ControladorBase {
         ctx.sessionAttribute(FLASH_ERROR, mensaje);
     }
 
-    /** Modelo con lo que necesitan todas las vistas: título, layout y mensajes flash (se consumen). */
+    /** Modelo con lo que necesitan todas las vistas: título, layout, rol y mensajes flash (se consumen). */
     protected Map<String, Object> modeloBase(Context ctx, SesionUsuario sesion, String titulo) {
         Map<String, Object> model = new HashMap<>();
         model.put("title", titulo + " - SIGU-UCN");
         model.put("usuarioNombre", sesion.nombre());
         model.put("esAdmin", sesion.esAdmin());
+        model.put("esDocente", sesion.esDocente());
+        model.put("esEstudiante", sesion.esEstudiante());
         model.put("flashOk", consumir(ctx, FLASH_OK));
         model.put("flashError", consumir(ctx, FLASH_ERROR));
         return model;

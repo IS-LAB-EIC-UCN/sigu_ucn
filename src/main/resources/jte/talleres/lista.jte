@@ -1,16 +1,21 @@
 @import cl.ucn.app.dto.talleres.TallerResumen
 @import cl.ucn.app.util.Formato
+@import java.time.LocalDate
 @import java.util.List
 
 @param String title
 @param String usuarioNombre
 @param boolean esAdmin
+@param boolean esDocente = false
+@param boolean esEstudiante = false
 @param String flashOk
 @param String flashError
 @param List<TallerResumen> talleres
 @param List<String> categorias
 @param String categoriaSeleccionada
 @param String fechaSeleccionada
+@param LocalDate hoy
+@param int propuestasPendientes = 0
 
 @template.layout.main(
 title = title,
@@ -20,8 +25,17 @@ content = @`
         <div class="tl-header">
             <h1>Talleres disponibles</h1>
             <div class="tl-actions">
-                <a class="tl-btn tl-btn-secondary" href="/mis-inscripciones">Mis inscripciones</a>
+                @if(esEstudiante)
+                    <a class="tl-btn tl-btn-secondary" href="/mis-inscripciones">Mis inscripciones</a>
+                @endif
+                @if(esDocente)
+                    <a class="tl-btn tl-btn-secondary" href="/docente/talleres">Mis talleres asignados</a>
+                    <a class="tl-btn" href="/docente/proponer">+ Proponer taller</a>
+                @endif
                 @if(esAdmin)
+                    <a class="tl-btn tl-btn-secondary" href="/talleres/propuestas">
+                        Propuestas @if(propuestasPendientes > 0)(${Formato.texto(propuestasPendientes)})@endif
+                    </a>
                     <a class="tl-btn tl-btn-secondary" href="/participantes">Participantes</a>
                     <a class="tl-btn" href="/talleres/nuevo">+ Nuevo taller</a>
                 @endif
@@ -56,7 +70,8 @@ content = @`
                     <th>Categoría</th>
                     <th>Fecha</th>
                     <th>Horario</th>
-                    <th>Lugar</th>
+                    <th>Sala / Lugar</th>
+                    <th>Docente</th>
                     <th>Cupos</th>
                     <th></th>
                 </tr>
@@ -70,13 +85,29 @@ content = @`
                         <td>${Formato.hora(t.horaInicio())} – ${Formato.hora(t.horaFin())}</td>
                         <td>${Formato.texto(t.lugar())}</td>
                         <td>
-                            @if(t.estaLleno())
-                                <span class="tl-badge tl-badge-lleno">Lleno · ${Formato.texto(t.enEspera())} en espera</span>
+                            @if(t.tieneDocente())
+                                ${t.docenteNombre()}
+                            @elseif(t.faltaDocenteUrgente(hoy))
+                                <span class="tl-badge tl-badge-urgente">Sin docente (≤ 3 días)</span>
                             @else
-                                <span class="tl-badge tl-badge-ok">${Formato.texto(t.cuposDisponibles())} de ${Formato.texto(t.cupoMaximo())}</span>
+                                <span class="tl-vacio">Sin asignar</span>
                             @endif
                         </td>
-                        <td><a class="tl-link" href="/talleres/${Formato.texto(t.id())}">Ver detalle</a></td>
+                        <td>
+                            @if(t.esSinLimiteCupo())
+                                <span class="tl-badge tl-badge-ok">Sin límite · ${Formato.texto(t.inscritos())} inscritos</span>
+                            @elseif(t.estaLleno())
+                                <span class="tl-badge tl-badge-lleno">Lleno · ${Formato.texto(t.enEspera())} en espera</span>
+                            @else
+                                <span class="tl-badge tl-badge-ok">${Formato.texto(t.cuposDisponibles())} / ${Formato.texto(t.cupoMaximo())}</span>
+                            @endif
+                        </td>
+                        <td>
+                            <a class="tl-link" href="/talleres/${Formato.texto(t.id())}">Ver detalle</a>
+                            @if(esAdmin)
+                                · <a class="tl-link" href="/talleres/${Formato.texto(t.id())}/editar">Editar</a>
+                            @endif
+                        </td>
                     </tr>
                 @endfor
                 </tbody>

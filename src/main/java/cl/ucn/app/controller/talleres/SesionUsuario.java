@@ -18,4 +18,12 @@ public record SesionUsuario(Long id, String nombre, String rol) {
     public boolean esAdmin() {
         return "ADMIN".equals(rol);
     }
+
+    public boolean esDocente() {
+        return "DOCENTE".equals(rol);
+    }
+
+    public boolean esEstudiante() {
+        return "ESTUDIANTE".equals(rol);
+    }
 }

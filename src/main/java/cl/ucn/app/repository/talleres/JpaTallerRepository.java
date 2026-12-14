@@ -15,13 +15,14 @@ import java.util.Optional;
 /** Implementación de TallerRepository con JPA/Hibernate sobre PostgreSQL. */
 public class JpaTallerRepository implements TallerRepository {
 
-    /** Proyección común: taller + conteo de inscritos y en espera (subconsultas). */
+    /** Proyección común: taller + conteo de inscritos/espera + docente asignado. */
     private static final String SELECT_RESUMEN = """
             SELECT new cl.ucn.app.dto.talleres.TallerResumen(
                 t.id, t.nombre, t.categoria, t.fecha, t.horaInicio, t.horaFin, t.lugar, t.cupoMaximo,
                 (SELECT COUNT(i) FROM Inscripcion i WHERE i.taller = t AND i.estado = :inscrito),
-                (SELECT COUNT(e) FROM Inscripcion e WHERE e.taller = t AND e.estado = :enEspera))
-            FROM Taller t
+                (SELECT COUNT(e) FROM Inscripcion e WHERE e.taller = t AND e.estado = :enEspera),
+                d.id, d.nombre, t.estado)
+            FROM Taller t LEFT JOIN t.docente d
             """;
 
     @Override
@@ -52,7 +53,12 @@ public class JpaTallerRepository implements TallerRepository {
     public Optional<Taller> findById(Long id) {
         EntityManager em = JPAUtil.getEntityManager();
         try {
-            return Optional.ofNullable(em.find(Taller.class, id));
+            return em.createQuery(
+                            "SELECT t FROM Taller t LEFT JOIN FETCH t.docente LEFT JOIN FETCH t.sala WHERE t.id = :id",
+                            Taller.class)
+                    .setParameter("id", id)
+                    .getResultStream()
+                    .findFirst();
         } finally {
             em.close();
         }
@@ -108,7 +114,54 @@ public class JpaTallerRepository implements TallerRepository {
         EntityManager em = JPAUtil.getEntityManager();
         try {
             return em.createQuery(
-                    "SELECT DISTINCT t.categoria FROM Taller t ORDER BY t.categoria", String.class)
+                            "SELECT DISTINCT t.categoria FROM Taller t WHERE t.estado = :activo ORDER BY t.categoria",
+                            String.class)
+                    .setParameter("activo", EstadoTaller.ACTIVO)
+                    .getResultList();
+        } finally {
+            em.close();
+        }
+    }
+
+    @Override
+    public List<TallerResumen> findByDocente(Long docenteId) {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            TypedQuery<TallerResumen> query = em.createQuery(
+                    SELECT_RESUMEN + " WHERE t.docente.id = :docenteId AND t.estado = :activo ORDER BY t.fecha, t.horaInicio",
+                    TallerResumen.class);
+            setEstados(query);
+            query.setParameter("docenteId", docenteId);
+            query.setParameter("activo", EstadoTaller.ACTIVO);
+            return query.getResultList();
+        } finally {
+            em.close();
+        }
+    }
+
+    @Override
+    public List<Taller> findPropuestasPendientes() {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            return em.createQuery(
+                            "SELECT t FROM Taller t LEFT JOIN FETCH t.docente WHERE t.estado = :pendiente ORDER BY t.id DESC",
+                            Taller.class)
+                    .setParameter("pendiente", EstadoTaller.PENDIENTE)
+                    .getResultList();
+        } finally {
+            em.close();
+        }
+    }
+
+    @Override
+    public List<Taller> findPropuestasByDocente(Long docenteId) {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            return em.createQuery(
+                            "SELECT t FROM Taller t LEFT JOIN FETCH t.docente WHERE t.docente.id = :docenteId AND t.estado = :pendiente ORDER BY t.id DESC",
+                            Taller.class)
+                    .setParameter("docenteId", docenteId)
+                    .setParameter("pendiente", EstadoTaller.PENDIENTE)
                     .getResultList();
         } finally {
             em.close();

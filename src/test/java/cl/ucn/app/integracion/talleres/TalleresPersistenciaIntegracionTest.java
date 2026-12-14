@@ -12,9 +12,11 @@ import cl.ucn.app.model.talleres.EstadoInscripcion;
 import cl.ucn.app.model.talleres.Inscripcion;
 import cl.ucn.app.model.talleres.Taller;
 import cl.ucn.app.repository.UsuarioRepository;
+import cl.ucn.app.repository.talleres.JpaDocenteRepository;
 import cl.ucn.app.repository.talleres.JpaInscripcionRepository;
 import cl.ucn.app.repository.talleres.JpaParticipanteRepository;
 import cl.ucn.app.repository.talleres.JpaRegistroParticipanteRepository;
+import cl.ucn.app.repository.talleres.JpaSalaTallerRepository;
 import cl.ucn.app.repository.talleres.JpaTallerRepository;
 import cl.ucn.app.service.talleres.InscripcionService;
 import cl.ucn.app.service.talleres.ParticipanteService;
@@ -22,6 +24,7 @@ import cl.ucn.app.service.talleres.PoliticaCupo;
 import cl.ucn.app.service.talleres.TallerService;
 import cl.ucn.app.service.talleres.reglas.ReglaSinDuplicado;
 import cl.ucn.app.service.talleres.reglas.ReglaSinSolapamiento;
+import cl.ucn.app.service.talleres.reglas.ReglaSoloEstudiante;
 import cl.ucn.app.service.talleres.reglas.ReglaTallerAbierto;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.AfterEach;
@@ -88,13 +91,14 @@ class TalleresPersistenciaIntegracionTest {
 
     @BeforeEach
     void setUp() {
-        tallerService = new TallerService(tallerRepository, reloj);
+        tallerService = new TallerService(
+                tallerRepository, new JpaSalaTallerRepository(), new JpaDocenteRepository(), inscripcionRepository, reloj);
         participanteService = new ParticipanteService(new JpaRegistroParticipanteRepository());
         inscripcionService = new InscripcionService(
                 inscripcionRepository,
                 tallerRepository,
                 new JpaParticipanteRepository(new UsuarioRepository()),
-                List.of(new ReglaTallerAbierto(), new ReglaSinDuplicado(), new ReglaSinSolapamiento()),
+                List.of(new ReglaSoloEstudiante(), new ReglaTallerAbierto(), new ReglaSinDuplicado(), new ReglaSinSolapamiento()),
                 new PoliticaCupo(),
                 reloj);
         limpiarDatosDePrueba();

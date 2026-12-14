@@ -14,6 +14,7 @@
         <class>cl.ucn.app.model.Espacio</class>
         <class>cl.ucn.app.model.Reserva</class>
         <!-- Grupo 3 - Talleres -->
+        <class>cl.ucn.app.model.talleres.SalaTaller</class>
         <class>cl.ucn.app.model.talleres.Taller</class>
         <class>cl.ucn.app.model.talleres.Inscripcion</class>
 
