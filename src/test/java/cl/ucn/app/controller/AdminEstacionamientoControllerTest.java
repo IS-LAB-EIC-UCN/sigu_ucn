@@ -44,6 +44,8 @@ class AdminEstacionamientoControllerTest {
     @Test
     void rechazaElListadoYAmbosPostSiElServicioDeniegaElAcceso() {
         when(ctx.sessionAttribute("usuarioId")).thenReturn(1L);
+        when(ctx.sessionAttribute("tokenEstacionamiento")).thenReturn("token-prueba");
+        when(ctx.formParam("token")).thenReturn("token-prueba");
         when(ctx.sessionAttribute("usuarioRol")).thenReturn("ADMIN");
         when(ctx.status(403)).thenReturn(ctx);
         when(service.listar(1L)).thenThrow(new AccesoDenegadoException());
@@ -61,6 +63,8 @@ class AdminEstacionamientoControllerTest {
     @Test
     void muestraConfirmacionDeAltaConElCodigoNormalizado() {
         when(ctx.sessionAttribute("usuarioId")).thenReturn(1L);
+        when(ctx.sessionAttribute("tokenEstacionamiento")).thenReturn("token-prueba");
+        when(ctx.formParam("token")).thenReturn("token-prueba");
         when(ctx.formParam("codigo")).thenReturn(" c01 ");
         when(ctx.formParam("tipo")).thenReturn("COMUN");
         when(ctx.formParam("habilitado")).thenReturn("true");
@@ -83,6 +87,8 @@ class AdminEstacionamientoControllerTest {
     @Test
     void muestraElErrorEspecificoAlVolverAlCatalogo() {
         when(ctx.sessionAttribute("usuarioId")).thenReturn(1L);
+        when(ctx.sessionAttribute("tokenEstacionamiento")).thenReturn("token-prueba");
+        when(ctx.formParam("token")).thenReturn("token-prueba");
         when(ctx.pathParam("id")).thenReturn("7");
         when(ctx.formParam("habilitado")).thenReturn("false");
         String mensaje = "El estacionamiento tiene reservas pendientes o aprobadas que aún no terminan.";

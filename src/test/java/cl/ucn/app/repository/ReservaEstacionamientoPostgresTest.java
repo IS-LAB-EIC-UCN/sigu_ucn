@@ -6,6 +6,7 @@ import cl.ucn.app.model.TipoEstacionamiento;
 import cl.ucn.app.model.Usuario;
 import cl.ucn.app.model.Vehiculo;
 import cl.ucn.app.service.EstacionamientoService;
+import cl.ucn.app.service.HistorialEstacionamientoService;
 import cl.ucn.app.service.ReservaEstacionamientoService;
 import cl.ucn.app.service.ReservaEstacionamientoService.AccesoDenegadoException;
 import cl.ucn.app.service.ReservaEstacionamientoService.ConflictoVehiculoException;
@@ -366,7 +367,7 @@ class ReservaEstacionamientoPostgresTest {
             assertTrue(espacios.findById(comun.getId()).getHabilitado());
             assertFalse(espacios.findById(docente.getId()).getHabilitado());
             assertThrows(EstacionamientoService.AccesoDenegadoException.class, () -> admin.listar(1L));
-            assertEquals("PENDIENTE", servicioReservas(espacios)
+            assertEquals("APROBADA", servicioReservas(espacios)
                     .registrarReserva(ADMIN, 3L, comun.getId(), inicio, inicio.plusHours(1)).getEstado());
 
             admin.cambiarHabilitacion(ADMIN, docente.getId(), "true");
@@ -558,7 +559,7 @@ class ReservaEstacionamientoPostgresTest {
             assertEquals(1L, persistida.getVehiculo().getId());
             assertEquals("CANCELADA", persistida.getEstado());
             var nueva = servicio.registrarReserva(1L, nuevoVehiculo, nuevoEspacio, inicio, inicio.plusHours(1));
-            assertEquals("PENDIENTE", repository.findById(nueva.getId()).getEstado());
+            assertEquals("APROBADA", repository.findById(nueva.getId()).getEstado());
             assertEquals(2, repository.findByUsuarioId(1L).size());
         }
 
@@ -573,16 +574,24 @@ class ReservaEstacionamientoPostgresTest {
 
             var propias = servicio.listarPropias(1L);
             assertEquals(2, propias.size());
+            assertEquals(List.of("CANCELADA", "VENCIDA"), propias.stream()
+                    .map(ReservaEstacionamientoService.ResumenReserva::estado).sorted().toList());
             assertTrue(propias.stream().allMatch(r -> "TEST-1".equals(r.codigoEstacionamiento())
                     && "ABCD12".equals(r.patente()) && !r.puedeCancelar()));
-            assertEquals(List.of("APROBADA", "CANCELADA"), repository.findByUsuarioId(1L).stream()
-                    .map(ReservaEstacionamiento::getEstado).sorted().toList());
             var administradas = servicio.listarParaAdministracion(ADMIN);
-            assertEquals(List.of("VENCIDA", "CANCELADA", "PENDIENTE"), administradas.stream()
+            assertEquals(List.of("VENCIDA", "CANCELADA", "APROBADA"), administradas.stream()
                     .map(ReservaEstacionamientoService.ResumenReserva::estado).toList());
             assertEquals(List.of("Prueba", "Prueba", "Admin"), administradas.stream()
                     .map(ReservaEstacionamientoService.ResumenReserva::nombrePropietario).toList());
             assertEquals("admin-espacios@test.local", administradas.getLast().correoPropietario());
+
+            var historial = new HistorialEstacionamientoService(repository,
+                    new OcupacionEstacionamientoRepository(factory::createEntityManager), clock)
+                    .consultar(ADMIN, 1L, null, null, null);
+            assertEquals(List.of("CANCELADA", "VENCIDA"), historial.reservas().stream()
+                    .map(HistorialEstacionamientoService.ReservaHistorial::estado).sorted().toList());
+            assertEquals(List.of("APROBADA", "CANCELADA"), repository.findByUsuarioId(1L).stream()
+                    .map(ReservaEstacionamiento::getEstado).sorted().toList());
         }
 
         @Test

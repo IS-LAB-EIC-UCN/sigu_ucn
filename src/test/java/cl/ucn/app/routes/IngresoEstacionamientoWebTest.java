@@ -19,7 +19,6 @@ import java.net.http.*;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.regex.Pattern;
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -43,20 +42,6 @@ class IngresoEstacionamientoWebTest {
     void preparar() {
 
         service = mock(IngresoEstacionamientoService.class);
-        when(service.listarOpciones(1L)).thenReturn(
-                new IngresoEstacionamientoService.OpcionesIngreso(
-                        List.of("ABCD12"),
-                        List.of("C01"),
-                        List.of(
-                                new IngresoEstacionamientoService.OpcionAutorizacion(
-                                    9L, "ABCD12", "C01")
-                        )
-                )
-        );
-
-when(service.listarOpciones(2L)).thenThrow(
-        new IngresoEstacionamientoService.AccesoDenegadoException());
-
         doThrow(new IngresoEstacionamientoService.AccesoDenegadoException())
                 .when(service).verificarEncargado(2L);
 

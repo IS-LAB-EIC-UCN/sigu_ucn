@@ -17,6 +17,8 @@ class EstacionamientoControllerTest {
     @BeforeEach
     void setUp() {
         when(ctx.sessionAttribute("usuarioId")).thenReturn(1L);
+        when(ctx.sessionAttribute("tokenEstacionamiento")).thenReturn("token-prueba");
+        when(ctx.formParam("token")).thenReturn("token-prueba");
         when(ctx.formParam("vehiculoId")).thenReturn("2");
         when(ctx.formParam("estacionamientoId")).thenReturn("3");
         when(ctx.formParam("fechaHoraInicio")).thenReturn("2030-01-01T10:00");

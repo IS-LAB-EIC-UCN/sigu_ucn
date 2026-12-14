@@ -1,6 +1,7 @@
 @import java.util.List
 @import cl.ucn.app.service.ReservaEstacionamientoService.ResumenReserva
 
+@param String token
 @param String usuarioNombre
 @param List<ResumenReserva> reservas
 @param String mensajeCancelacion
@@ -16,6 +17,7 @@
 
             <section class="info-card" style="overflow-x:auto;">
                 @template.estacionamientos.reservas-listado(
+                    token = token,
                     reservas = reservas,
                     mostrarPropietario = true,
                     rutaCancelacion = "/estacionamientos/admin/reservas",

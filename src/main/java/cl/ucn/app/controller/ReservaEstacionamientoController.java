@@ -44,6 +44,7 @@ public class ReservaEstacionamientoController {
             Aviso aviso = consumirAviso(ctx, AVISO_ADMIN);
             modelo.put("mensajeCancelacion", aviso.mensaje());
             modelo.put("errorCancelacion", aviso.error());
+            modelo.put("token", TokenEstacionamiento.obtener(ctx));
             ctx.render("estacionamientos/reservas-admin.jte", modelo);
         } catch (AccesoDenegadoException error) {
             ctx.status(HttpStatus.FORBIDDEN).result(error.getMessage());
@@ -62,6 +63,10 @@ public class ReservaEstacionamientoController {
         Long usuarioId = ctx.sessionAttribute("usuarioId");
         if (usuarioId == null) {
             ctx.redirect("/login");
+            return;
+        }
+
+        if (!TokenEstacionamiento.validar(ctx)) {
             return;
         }
 

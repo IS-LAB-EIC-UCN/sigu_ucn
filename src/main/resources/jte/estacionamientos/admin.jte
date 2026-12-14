@@ -1,6 +1,7 @@
 @import java.util.List
 @import cl.ucn.app.model.Estacionamiento
 
+@param String token
 @param String usuarioNombre
 @param List<Estacionamiento> estacionamientos
 @param String mensaje
@@ -27,6 +28,7 @@
             <section class="info-card">
                 <h2>Registrar espacio</h2>
                 <form method="post" action="/estacionamientos/admin">
+                    <input type="hidden" name="token" value="${token}">
                     <div class="form-group">
                         <label for="codigo">Código</label>
                         <input type="text" id="codigo" name="codigo" placeholder="Ej. C01"
@@ -77,6 +79,7 @@
                                     <td>${espacio.getHabilitado() ? "Habilitado" : "Deshabilitado"}</td>
                                     <td>
                                         <form method="post" action="/estacionamientos/admin/${espacio.getId()}/habilitacion">
+                                            <input type="hidden" name="token" value="${token}">
                                             <input type="hidden" name="habilitado" value="${espacio.getHabilitado() ? "false" : "true"}">
                                             <button type="submit" class="primary-btn">
                                                 ${espacio.getHabilitado() ? "Deshabilitar" : "Habilitar"}

@@ -133,7 +133,7 @@ class ReservaEstacionamientoServiceTest {
 
         ReservaEstacionamiento guardada = captor.getValue();
 
-        assertEquals("PENDIENTE", guardada.getEstado());
+        assertEquals("APROBADA", guardada.getEstado());
         assertEquals(inicio, guardada.getFechaHoraInicio());
         assertEquals(fin, guardada.getFechaHoraFin());
 

@@ -2,6 +2,7 @@
 @import java.util.List
 @import cl.ucn.app.service.ReservaEstacionamientoService.ResumenReserva
 
+@param String token
 @param List<ResumenReserva> reservas
 @param boolean mostrarPropietario
 @param String rutaCancelacion
@@ -54,6 +55,7 @@
                                 <summary>Cancelar reserva</summary>
                                 <p>¿Confirmas la cancelación de esta reserva?</p>
                                 <form method="post" action="${accion}">
+                                    <input type="hidden" name="token" value="${token}">
                                     <button type="submit" class="primary-btn">Confirmar cancelación</button>
                                 </form>
                             </details>

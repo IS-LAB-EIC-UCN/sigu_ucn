@@ -45,6 +45,7 @@ public class AdminEstacionamientoController {
             ctx.sessionAttribute(ATRIBUTO_AVISO, null);
             modelo.put("mensaje", aviso != null && !aviso.error() ? aviso.texto() : "");
             modelo.put("error", aviso != null && aviso.error() ? aviso.texto() : "");
+            modelo.put("token", TokenEstacionamiento.obtener(ctx));
             ctx.render("estacionamientos/admin.jte", modelo);
         } catch (AccesoDenegadoException error) {
             ctx.status(403).result(error.getMessage());
@@ -72,6 +73,10 @@ public class AdminEstacionamientoController {
         Long usuarioId = ctx.sessionAttribute("usuarioId");
         if (usuarioId == null) {
             ctx.redirect("/login");
+            return;
+        }
+
+        if (!TokenEstacionamiento.validar(ctx)) {
             return;
         }
 

@@ -49,6 +49,9 @@ public class VehiculoService {
         if (propietario == null) {
             throw new IllegalArgumentException("El usuario propietario no existe.");
         }
+        if (!Boolean.TRUE.equals(propietario.getActivo())) {
+            throw new IllegalArgumentException("Esta operación requiere una cuenta activa.");
+        }
         if (vehiculoRepository.existsByPatente(patenteNormalizada)) {
             throw new IllegalArgumentException("La patente ya está registrada.");
         }

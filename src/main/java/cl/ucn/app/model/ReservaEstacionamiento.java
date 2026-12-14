@@ -80,6 +80,14 @@ public class ReservaEstacionamiento {
         return estado;
     }
 
+    public boolean esCancelablePorEstado() {
+        return "PENDIENTE".equals(estado) || "APROBADA".equals(estado);
+    }
+
+    public String estadoVisible(LocalDateTime ahora) {
+        return esCancelablePorEstado() && !fechaHoraFin.isAfter(ahora) ? "VENCIDA" : estado;
+    }
+
     public Usuario getUsuario() {
         return usuario;
     }

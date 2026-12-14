@@ -107,6 +107,15 @@ class VehiculoServiceTest {
     }
 
     @Test
+    void rechazaElRegistroConPropietarioInactivo() {
+        propietario.setActivo(false);
+        when(usuarioRepository.findById(7L)).thenReturn(propietario);
+
+        assertThrows(IllegalArgumentException.class, () -> service.registrarVehiculo("ABCD12", 7L));
+        verifyNoInteractions(vehiculoRepository);
+    }
+
+    @Test
     void rechazaUnaPatenteDuplicadaNormalizadaSinGuardar() {
         when(usuarioRepository.findById(7L)).thenReturn(propietario);
         when(vehiculoRepository.existsByPatente("AB1234")).thenReturn(true);

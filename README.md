@@ -12,10 +12,10 @@ Cada equipo desarrollará un módulo funcional dentro del sistema, integrándose
 
 Antes de ejecutar el proyecto, asegúrese de tener instalado lo siguiente:
 
-- Java 17 o superior
-- Maven 3.9 o superior
-- Docker
-- Docker Compose
+- JDK 21 seleccionado en `JAVA_HOME`. Comprueba con `mvn -v`.
+- Maven 3.9 o superior.
+- Docker Engine o Docker Desktop con Docker Compose v2.
+- PostgreSQL 16 con soporte para `btree_gist`. Compose incluye el servidor; para usar una instancia local se requiere `psql`.
 - IntelliJ IDEA o un IDE equivalente
 
 ## Estructura general del proyecto
@@ -26,7 +26,7 @@ sigu-ucn/
 ├── pom.xml
 ├── db/
 │   └── init/
-│       ├── 01_schema.sql
+│       ├── 01_scheme.sql
 │       └── 02_seed.sql
 ├── src/
 │   ├── main/
@@ -56,107 +56,76 @@ sigu-ucn/
 
 ---
 
-## 1. Ejecución de la base de datos con Docker
+## 1. Instalación limpia del módulo de estacionamientos
 
-La base de datos PostgreSQL se ejecuta de manera independiente mediante Docker Compose.
+Ejecuta los pasos desde la raíz del repositorio con PowerShell 7. La configuración usa PostgreSQL en `localhost:5432`, base `sigu_ucn`, y la aplicación en `localhost:7000`. Para una instalación limpia, usa un entorno aislado con ambos puertos libres y sin un volumen previo de SIGU.
 
-### Levantar la base de datos
+### Crear el esquema base
 
-Desde la raíz del proyecto, ejecutar:
-
-```bash
+```powershell
 docker compose up -d
+docker compose exec -T postgres pg_isready -U postgres -d sigu_ucn
 ```
 
-Esto hará lo siguiente:
+Espera a que el servicio acepte conexiones. En un volumen nuevo, Compose aplica `db/init/01_scheme.sql` y `db/init/02_seed.sql`. Las tablas de estacionamientos se instalan en el paso siguiente.
 
-- levantará un contenedor PostgreSQL;
-- creará la base de datos `sigu_ucn`;
-- ejecutará automáticamente los scripts:
-  - `db/init/01_schema.sql`
-  - `db/init/02_seed.sql`
+Como alternativa, en una instancia local aislada de PostgreSQL, crea la base `sigu_ucn` y usa el rol local de demostración que espera `persistence.xml`. Aplica los dos scripts:
 
-### Verificar estado del contenedor
-
-```bash
-docker compose ps
+```powershell
+psql -X -U postgres -h localhost -d sigu_ucn -v ON_ERROR_STOP=1 -f db/init/01_scheme.sql -f db/init/02_seed.sql
 ```
 
-### Ver logs del contenedor
+### Aplicar las migraciones del grupo 9
 
-```bash
-docker compose logs -f
+Aplica los archivos de `db/migrations/grupo-9` en este orden: 001 vehículos, 002 espacios, 003 reservas, 004 tipos de espacio, 005 exclusiones de reservas y 006 ocupaciones, autorizaciones y rol de encargado. Ejecútalos una sola vez sobre una instalación limpia. El rol que aplica la migración 005 debe poder habilitar `btree_gist`.
+
+```powershell
+$migraciones = Get-ChildItem db/migrations/grupo-9 -Filter *.sql | Sort-Object Name
+foreach ($archivo in $migraciones) {
+    Get-Content -Raw $archivo.FullName | docker compose exec -T postgres psql -X -U postgres -d sigu_ucn -v ON_ERROR_STOP=1
+    if ($LASTEXITCODE -ne 0) { throw "Falló $($archivo.Name). Revisa el error antes de continuar." }
+}
 ```
 
-### Detener la base de datos
+En una instancia local, sustituye la línea de Docker en el bucle por:
 
-```bash
-docker compose down
+```powershell
+psql -X -U postgres -h localhost -d sigu_ucn -v ON_ERROR_STOP=1 -f $archivo.FullName
 ```
 
-### Reiniciar completamente la base de datos
+### Preparar la cuenta de encargado
 
-Si necesita recrear la base desde cero y volver a ejecutar los scripts SQL:
+Abre `psql` con `docker compose exec postgres psql -X -U postgres -d sigu_ucn` o, en la instancia local, con `psql -X -U postgres -h localhost -d sigu_ucn`. Ejecuta lo siguiente una vez únicamente en la base de demostración y elige una clave temporal exclusiva de esa cuenta:
 
-```bash
-docker compose down -v
-docker compose up -d
+```sql
+\prompt 'Clave temporal de demostración: ' clave_demo
+INSERT INTO usuarios (nombre, correo, password, activo, rol_id)
+SELECT 'Encargado Demo', 'encargado@sigu.test', :'clave_demo', TRUE, id
+FROM roles WHERE nombre = 'ENCARGADO_ESTACIONAMIENTO';
 ```
 
-> **Importante:** los scripts de inicialización se ejecutan solo la primera vez que se crea la base de datos dentro del volumen. Si modifica `01_schema.sql` o `02_seed.sql`, deberá eliminar el volumen con `docker compose down -v`.
+La inserción debe informar `INSERT 0 1`. Si informa `INSERT 0 0`, comprueba que se aplicó la migración 006. Esta cuenta permite abrir **Registrar ingreso** y **Registrar salida**. Usa el administrador del seed para crear una plaza común habilitada y una cuenta de estudiante o docente para reservar.
 
----
+## 2. Compilar y ejecutar
 
-## 2. Ejecución de la aplicación con Maven
-
-La aplicación Java se ejecuta de manera independiente usando Maven o directamente desde IntelliJ IDEA.
-
-### Compilar el proyecto
-
-```bash
-mvn clean compile
+```powershell
+mvn compile
+mvn exec:java "-Dexec.mainClass=cl.ucn.app.main.Main"
 ```
 
-### Ejecutar la aplicación
+Maven necesita acceso a sus repositorios en la primera ejecución. También puedes ejecutar `cl.ucn.app.main.Main` desde IntelliJ IDEA con el JDK 21 y el proyecto Maven cargado.
 
-Si la clase principal es `cl.ucn.app.main.Main`, ejecutar:
+Abre [la aplicación local](http://localhost:7000/login) e inicia sesión con la cuenta de demostración. El primer inicio de sesión comprueba la conexión y el esquema mediante Hibernate.
 
-```bash
-mvn exec:java -Dexec.mainClass="cl.ucn.app.main.Main"
-```
+Para detener el servicio de Compose conservando los datos, ejecuta `docker compose stop`.
 
-También puede ejecutarse directamente desde IntelliJ IDEA usando la clase `Main`.
+## 3. Ejecutar pruebas
 
-### Ejecutar tests
-
-```bash
+```powershell
 mvn test
 ```
 
----
-
-## 3. Orden correcto de ejecución
-
-Para correr el sistema correctamente:
-
-### Paso 1: levantar PostgreSQL con Docker
-
-```bash
-docker compose up -d
-```
-
-### Paso 2: ejecutar la aplicación Java
-
-```bash
-mvn clean compile
-mvn exec:java -Dexec.mainClass="cl.ucn.app.Main"
-```
-
-### Paso 3: abrir en navegador
-
-```text
-http://localhost:7000
-```
+Las pruebas PostgreSQL del módulo requieren sus bases aisladas. Cada clase comprueba el nombre de su base y crea un esquema temporal.
 
 ---
 
@@ -194,7 +163,7 @@ db/init/
 
 ### Archivos incluidos
 
-- `01_schema.sql`: crea la estructura base de tablas
+- `01_scheme.sql`: crea la estructura base de tablas
 - `02_seed.sql`: inserta datos iniciales
 
 ---
@@ -378,12 +347,7 @@ docker compose up -d
 
 ### Error: las tablas no existen
 
-Reinicie completamente la base:
-
-```bash
-docker compose down -v
-docker compose up -d
-```
+Comprueba el esquema base y las migraciones 001 a 006 en la base a la que apunta la aplicación. Consulta el paso de instalación limpia para verificar el orden.
 
 ### Error: no se encuentra la unidad de persistencia
 
@@ -395,10 +359,8 @@ src/main/resources/META-INF/persistence.xml
 
 ### Error: el puerto 5432 o 7000 está ocupado
 
-Será necesario cambiar el puerto en:
-
-- `docker-compose.yml` para PostgreSQL;
-- la configuración de Javalin para la aplicación.
+Usa un entorno aislado con esos puertos libres. Si el 5432 está ocupado, puedes usar la alternativa local en otro puerto. Añade `-p PUERTO` a los comandos de `psql` y ajusta la URL JDBC de `persistence.xml` únicamente en tu copia de demostración.
+Si el 7000 también está ocupado, ajusta `app.start(7000)` en `Main.java` de esa copia y usa el nuevo puerto al abrir el navegador.
 
 ---
 

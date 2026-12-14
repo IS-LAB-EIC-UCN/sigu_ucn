@@ -86,6 +86,7 @@ public class HistorialEstacionamientoService {
         LocalDateTime hasta = fechaHasta == null
                 ? null : fechaHasta.plusDays(1).atStartOfDay();
 
+        LocalDateTime ahora = LocalDateTime.now(clock);
         List<ReservaHistorial> reservas =
                 reservaRepository.buscarHistorial(
                         usuarioAplicado,
@@ -100,10 +101,8 @@ public class HistorialEstacionamientoService {
                         r.getEstacionamiento().getCodigo(),
                         r.getFechaHoraInicio(),
                         r.getFechaHoraFin(),
-                        r.getEstado()))
+                        r.estadoVisible(ahora)))
                 .toList();
-
-        LocalDateTime ahora = LocalDateTime.now(clock);
 
         List<OcupacionHistorial> ocupaciones =
                 ocupacionRepository.enTransaccion(em ->

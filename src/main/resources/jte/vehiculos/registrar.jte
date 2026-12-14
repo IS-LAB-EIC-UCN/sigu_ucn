@@ -2,6 +2,7 @@
 @import cl.ucn.app.model.Vehiculo
 @import cl.ucn.app.service.ReservaEstacionamientoService.ResumenReserva
 
+@param String token
 @param String title
 @param String usuarioNombre
 @param boolean mostrarAccesoAdmin
@@ -78,6 +79,7 @@
 
                     <form method="post"
                           action="/estacionamientos/vehiculos">
+                        <input type="hidden" name="token" value="${token}">
 
                         <div class="form-group">
                             <label for="patente">
@@ -197,8 +199,10 @@
                     <p>Primero debes registrar un vehículo para poder reservar.</p>
                 @else
 
+                    <p>La disponibilidad corresponde al intervalo solicitado. Para ingresar, el espacio debe estar físicamente libre.</p>
                     <form id="formulario-reserva" method="post" action="/estacionamientos/reservar"
                           data-disponibilidad="/estacionamientos/disponibilidad">
+                        <input type="hidden" name="token" value="${token}">
 
                         <div class="form-group">
                             <label for="vehiculoId">Mi vehículo</label>
@@ -231,7 +235,7 @@
                         </fieldset>
 
                         <button type="submit" class="primary-btn" disabled>
-                            Solicitar reserva
+                            Confirmar reserva
                         </button>
 
                     </form>
@@ -243,6 +247,7 @@
             <section id="mis-reservas" class="info-card" style="margin-top:24px; overflow-x:auto;">
                 <h2>Mis reservas</h2>
                 @template.estacionamientos.reservas-listado(
+                    token = token,
                     reservas = reservas,
                     mostrarPropietario = false,
                     rutaCancelacion = "/estacionamientos/reservas",

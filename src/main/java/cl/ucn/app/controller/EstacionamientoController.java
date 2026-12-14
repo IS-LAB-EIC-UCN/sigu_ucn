@@ -85,6 +85,10 @@ public class EstacionamientoController {
             return;
         }
 
+        if (!TokenEstacionamiento.validar(ctx)) {
+            return;
+        }
+
         try {
             Long vehiculoId = Long.valueOf(ctx.formParam("vehiculoId"));
             Long estacionamientoId = Long.valueOf(ctx.formParam("estacionamientoId"));

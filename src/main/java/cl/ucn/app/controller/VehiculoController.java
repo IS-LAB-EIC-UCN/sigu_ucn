@@ -40,7 +40,7 @@ public class VehiculoController {
 
         mostrarVista(ctx, usuarioId, usuarioNombre, "Mis vehículos", "", "",
                 "1".equals(ctx.queryParam("creado")) ? "Vehículo registrado correctamente." : "",
-                "1".equals(ctx.queryParam("reserva")) ? "Reserva solicitada correctamente." : "",
+                "1".equals(ctx.queryParam("reserva")) ? "Reserva confirmada correctamente." : "",
                 "1".equals(ctx.queryParam("errorReserva"))
                         ? (reservaError == null
                             ? "No se pudo registrar la reserva. Revisa los datos y la disponibilidad."
@@ -55,6 +55,10 @@ public class VehiculoController {
 
         if (usuarioId == null || usuarioNombre == null) {
             ctx.redirect("/login");
+            return;
+        }
+
+        if (!TokenEstacionamiento.validar(ctx)) {
             return;
         }
 
@@ -79,6 +83,7 @@ public class VehiculoController {
             var aviso = ReservaEstacionamientoController.consumirAviso(ctx,
                     ReservaEstacionamientoController.AVISO_PERSONAL);
             ctx.render("vehiculos/registrar.jte", Map.ofEntries(
+                    entry("token", TokenEstacionamiento.obtener(ctx)),
                     entry("title", titulo),
                     entry("usuarioNombre", usuarioNombre),
                     entry("mostrarAccesoIngreso",

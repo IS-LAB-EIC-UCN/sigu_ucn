@@ -98,13 +98,11 @@ public class ReservaEstacionamientoService {
     private List<ResumenReserva> resumirReservas(List<ReservaEstacionamiento> reservas, boolean mostrarPropietario) {
         LocalDateTime ahora = LocalDateTime.now(clock);
         return reservas.stream().map(reserva -> {
-            boolean estadoCancelable = esEstadoCancelable(reserva);
-            String estadoVisible = estadoCancelable && !reserva.getFechaHoraFin().isAfter(ahora)
-                    ? "VENCIDA" : reserva.getEstado();
             Usuario propietario = mostrarPropietario ? reserva.getUsuario() : null;
             return new ResumenReserva(reserva.getId(), reserva.getEstacionamiento().getCodigo(),
                     reserva.getVehiculo().getPatente(), reserva.getFechaHoraInicio(), reserva.getFechaHoraFin(),
-                    estadoVisible, estadoCancelable && ahora.isBefore(reserva.getFechaHoraInicio()),
+                    reserva.estadoVisible(ahora),
+                    reserva.esCancelablePorEstado() && ahora.isBefore(reserva.getFechaHoraInicio()),
                     propietario == null ? null : propietario.getNombre(),
                     propietario == null ? null : propietario.getCorreo());
         }).toList();
@@ -128,7 +126,7 @@ public class ReservaEstacionamientoService {
             if (!estacionamientoId.equals(reserva.getEstacionamiento().getId())) {
                 throw new IllegalArgumentException("La reserva cambió. Vuelve a consultar tus reservas.");
             }
-            if (!esEstadoCancelable(reserva)) {
+            if (!reserva.esCancelablePorEstado()) {
                 throw new IllegalArgumentException("La reserva no se puede cancelar en su estado actual.");
             }
             if (!LocalDateTime.now(clock).isBefore(reserva.getFechaHoraInicio())) {
@@ -144,10 +142,6 @@ public class ReservaEstacionamientoService {
                 && !propietarioRequerido.equals(reserva.getUsuario().getId()))) {
             throw new IllegalArgumentException(RESERVA_NO_DISPONIBLE);
         }
-    }
-
-    private boolean esEstadoCancelable(ReservaEstacionamiento reserva) {
-        return "PENDIENTE".equals(reserva.getEstado()) || "APROBADA".equals(reserva.getEstado());
     }
 
     public List<EstacionamientoDisponible> consultarDisponibilidad(
@@ -203,7 +197,7 @@ public class ReservaEstacionamientoService {
             }
 
             ReservaEstacionamiento reserva = new ReservaEstacionamiento(
-                    inicio, fin, "PENDIENTE", usuario, vehiculo, estacionamiento);
+                    inicio, fin, "APROBADA", usuario, vehiculo, estacionamiento);
             reservaRepository.save(em, reserva);
             return reserva;
         });

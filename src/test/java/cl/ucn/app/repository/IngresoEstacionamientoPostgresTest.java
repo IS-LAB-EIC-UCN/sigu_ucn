@@ -2,8 +2,13 @@
 package cl.ucn.app.repository;
 
 import cl.ucn.app.model.OcupacionEstacionamiento;
+import cl.ucn.app.model.Usuario;
 import cl.ucn.app.service.EstacionamientoService;
+import cl.ucn.app.service.HistorialEstacionamientoService;
 import cl.ucn.app.service.IngresoEstacionamientoService;
+import cl.ucn.app.service.ReservaEstacionamientoService;
+import cl.ucn.app.service.SalidaEstacionamientoService;
+import cl.ucn.app.service.VehiculoService;
 
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.Persistence;
@@ -155,6 +160,56 @@ class IngresoEstacionamientoPostgresTest {
         }
 
         assertEquals(1, activas());
+    }
+
+    @Test
+    void usaUnaReservaNuevaDesdeElRegistroDelVehiculoHastaElHistorial() {
+        long propietario = 3L;
+        var reservas = new ReservaEstacionamientoRepository(factory::createEntityManager);
+        var espacios = new EstacionamientoRepository(factory::createEntityManager);
+        var vehiculos = new VehiculoRepository(factory::createEntityManager);
+        var ocupaciones = new OcupacionEstacionamientoRepository(factory::createEntityManager);
+        var usuarios = new UsuarioRepository() {
+            @Override
+            public Usuario findById(Long id) {
+                return reservas.findUsuarioConRol(id);
+            }
+        };
+
+        var vehiculo = new VehiculoService(vehiculos, usuarios).registrarVehiculo(" mnop78 ", propietario);
+        var servicioReservas = new ReservaEstacionamientoService(reservas, usuarios, vehiculos, espacios, RELOJ);
+        var inicio = AHORA.plusMinutes(10);
+        var fin = inicio.plusHours(1);
+        var espacio = servicioReservas.consultarDisponibilidad(propietario, vehiculo.getId(), inicio, fin)
+                .stream().filter(disponible -> "C01".equals(disponible.codigo())).findFirst().orElseThrow();
+        var reserva = servicioReservas.registrarReserva(propietario, vehiculo.getId(), espacio.id(), inicio, fin);
+        assertEquals("APROBADA", reserva.getEstado());
+
+        var relojIngreso = Clock.offset(RELOJ, Duration.ofMinutes(15));
+        var ingreso = new IngresoEstacionamientoService(ocupaciones, relojIngreso)
+                .registrarIngreso(ENCARGADO, vehiculo.getPatente(), null);
+        assertEquals("C01", ingreso.codigoEstacionamiento());
+        assertEquals(AHORA.plusMinutes(15), ingreso.fechaHoraIngreso());
+        assertFalse(ingreso.excepcional());
+
+        var relojSalida = Clock.offset(relojIngreso, Duration.ofMinutes(40));
+        var salida = new SalidaEstacionamientoService(ocupaciones, relojSalida)
+                .registrarSalida(ENCARGADO, vehiculo.getPatente());
+        assertEquals(ingreso.id(), salida.id());
+        assertEquals(40, salida.minutosUso());
+
+        var historial = new HistorialEstacionamientoService(reservas, ocupaciones, relojSalida)
+                .consultar(propietario, null, vehiculo.getPatente(), inicio.toLocalDate(), inicio.toLocalDate());
+        assertEquals(1, historial.reservas().size());
+        var reservaEnHistorial = historial.reservas().getFirst();
+        assertEquals(reserva.getId(), reservaEnHistorial.id());
+        assertEquals("APROBADA", reservaEnHistorial.estado());
+        assertEquals(1, historial.ocupaciones().size());
+        var ocupacionEnHistorial = historial.ocupaciones().getFirst();
+        assertEquals(ingreso.id(), ocupacionEnHistorial.id());
+        assertEquals(AHORA.plusMinutes(55), ocupacionEnHistorial.salida());
+        assertEquals(40, ocupacionEnHistorial.minutosUso());
+        assertFalse(ocupacionEnHistorial.activa());
     }
 
     @ParameterizedTest

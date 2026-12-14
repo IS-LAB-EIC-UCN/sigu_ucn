@@ -51,6 +51,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -161,7 +162,8 @@ class ReservaEstacionamientoWebTest {
         assertFalse(pagina.body().contains("Propietario"));
         assertEquals(List.of(CANCELAR + "100/cancelar"), formulariosDeCancelacion(pagina.body()));
 
-        var respuesta = post(formulariosDeCancelacion(pagina.body()).getFirst(), "");
+        var accion = formulariosDeCancelacion(pagina.body()).getFirst();
+        var respuesta = post(accion, tokenDeFormulario(pagina.body(), accion));
         assertRedireccion(respuesta, 303, PERSONAL + "#mis-reservas");
         verify(reservas).findByIdBloqueada(em, 100L);
         assertEquals("CANCELADA", pendiente.getEstado());
@@ -190,7 +192,7 @@ class ReservaEstacionamientoWebTest {
         var formularios = formulariosDeCancelacion(pagina.body());
         assertEquals(List.of(ADMIN + "/201/cancelar", ADMIN + "/202/cancelar"), formularios);
 
-        assertRedireccion(post(formularios.getFirst(), ""), 303, ADMIN);
+        assertRedireccion(post(formularios.getFirst(), tokenDeFormulario(pagina.body(), formularios.getFirst())), 303, ADMIN);
         verify(reservas).findByIdBloqueada(em, 201L);
         assertEquals("CANCELADA", ajena.getEstado());
         assertEquals("PENDIENTE", propia.getEstado());
@@ -212,17 +214,18 @@ class ReservaEstacionamientoWebTest {
     void exigeCuentaActivaYRolAdministrativoDeLaBase() throws Exception {
         iniciarSesion(1L);
         assertEquals(403, get(ADMIN).statusCode());
-        assertEquals(403, post(ADMIN + "/100/cancelar", "usuarioId=2&rol=ADMIN").statusCode());
+        String token = tokenDeFormulario(get(PERSONAL).body(), RESERVAR);
+        assertEquals(403, post(ADMIN + "/100/cancelar", token + "&usuarioId=2&rol=ADMIN").statusCode());
         var ajena = reserva(200L, administrador, "EFGH34", "PENDIENTE", AHORA.plusHours(1));
-        assertRedireccion(post(CANCELAR + "200/cancelar", "usuarioId=2"), 303, PERSONAL + "#mis-reservas");
+        assertRedireccion(post(CANCELAR + "200/cancelar", token + "&usuarioId=2"), 303, PERSONAL + "#mis-reservas");
         assertTrue(get(PERSONAL).body().contains("No se encontró la reserva solicitada."));
         assertEquals("PENDIENTE", ajena.getEstado());
 
         iniciarSesion(3L);
         assertEquals(403, get(PERSONAL).statusCode());
-        assertEquals(403, post(CANCELAR + "100/cancelar", "").statusCode());
+        assertEquals(403, post(CANCELAR + "100/cancelar", token).statusCode());
         assertEquals(403, get(ADMIN).statusCode());
-        assertEquals(403, post(ADMIN + "/100/cancelar", "").statusCode());
+        assertEquals(403, post(ADMIN + "/100/cancelar", token).statusCode());
         verify(reservas, never()).findAllConDetalle();
         verify(reservas, never()).findByIdBloqueada(any(), any());
     }
@@ -233,7 +236,7 @@ class ReservaEstacionamientoWebTest {
     void manejaIdentificadoresInvalidosOInexistentes(String id, String aviso) throws Exception {
         iniciarSesion(1L);
 
-        assertRedireccion(post(CANCELAR + id + "/cancelar", ""), 303, PERSONAL + "#mis-reservas");
+        assertRedireccion(postDesdeVistaPersonal(CANCELAR + id + "/cancelar", ""), 303, PERSONAL + "#mis-reservas");
         assertTrue(get(PERSONAL).body().contains(aviso));
         verify(reservas, never()).findByIdBloqueada(any(), any());
     }
@@ -245,7 +248,8 @@ class ReservaEstacionamientoWebTest {
         doThrow(new IllegalArgumentException("Patente inválida.")).when(vehiculos).registrarVehiculo("?", 1L);
         iniciarSesion(1L);
 
-        var respuesta = post("/estacionamientos/vehiculos", "patente=%3F");
+        var respuesta = post("/estacionamientos/vehiculos",
+                tokenDeFormulario(get(PERSONAL).body(), "/estacionamientos/vehiculos") + "&patente=%3F");
 
         assertEquals(400, respuesta.statusCode());
         assertTrue(respuesta.body().contains("Patente inválida."));
@@ -389,7 +393,8 @@ class ReservaEstacionamientoWebTest {
     void registroConservaElAvisoDeAccesoDenegadoYLaRedireccion() throws Exception {
         iniciarSesion(4L);
 
-        assertRedireccion(post(RESERVAR, "vehiculoId=7&estacionamientoId=10&" + FECHAS),
+        String token = tokenDeFormulario(get(PERSONAL).body(), "/estacionamientos/vehiculos");
+        assertRedireccion(post(RESERVAR, token + "&vehiculoId=7&estacionamientoId=10&" + FECHAS),
                 302, PERSONAL + "?errorReserva=1");
         var pagina = get(PERSONAL + "?errorReserva=1");
         assertEquals(200, pagina.statusCode());
@@ -401,9 +406,10 @@ class ReservaEstacionamientoWebTest {
     void registroValidoTodaviaGuardaYRedirige() throws Exception {
         iniciarSesion(1L);
 
-        assertRedireccion(post(RESERVAR, "vehiculoId=7&estacionamientoId=10&" + FECHAS),
-                302, PERSONAL + "?reserva=1");
+        String destino = PERSONAL + "?reserva=1";
+        assertRedireccion(postDesdeVistaPersonal(RESERVAR, "vehiculoId=7&estacionamientoId=10&" + FECHAS), 302, destino);
         verify(reservas).save(eq(em), any(ReservaEstacionamiento.class));
+        assertTrue(get(destino).body().contains("Reserva confirmada correctamente."));
     }
 
     @Test
@@ -411,9 +417,9 @@ class ReservaEstacionamientoWebTest {
         iniciarSesion(1L);
         String destino = PERSONAL + "?errorReserva=1";
 
-        assertRedireccion(post(RESERVAR, "vehiculoId=8&estacionamientoId=10&" + FECHAS), 302, destino);
+        assertRedireccion(postDesdeVistaPersonal(RESERVAR, "vehiculoId=8&estacionamientoId=10&" + FECHAS), 302, destino);
         var ajeno = get(destino);
-        assertRedireccion(post(RESERVAR, "vehiculoId=999&estacionamientoId=10&" + FECHAS), 302, destino);
+        assertRedireccion(postDesdeVistaPersonal(RESERVAR, "vehiculoId=999&estacionamientoId=10&" + FECHAS), 302, destino);
         var inexistente = get(destino);
 
         assertEquals(200, ajeno.statusCode());
@@ -441,7 +447,7 @@ class ReservaEstacionamientoWebTest {
         var id = Pattern.compile("\"id\":\"([0-9]+)\"").matcher(respuesta.body());
         assertTrue(id.find());
         assertEquals(Long.toString(Long.MAX_VALUE), id.group(1));
-        assertRedireccion(post(RESERVAR, "vehiculoId=7&estacionamientoId=" + id.group(1) + "&" + FECHAS),
+        assertRedireccion(postDesdeVistaPersonal(RESERVAR, "vehiculoId=7&estacionamientoId=" + id.group(1) + "&" + FECHAS),
                 302, PERSONAL + "?reserva=1");
         verify(espacios).conEstacionamientoBloqueado(eq(Long.MAX_VALUE), any());
         verify(reservas).save(eq(em), any(ReservaEstacionamiento.class));
@@ -504,6 +510,49 @@ class ReservaEstacionamientoWebTest {
 
     private HttpResponse<String> get(String ruta) throws IOException, InterruptedException {
         return http.send(HttpRequest.newBuilder(uri(ruta)).GET().build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    @Test
+    void protegeLasEscriturasYLosFormulariosLegitimosConElTokenDeSesion() throws Exception {
+        String catalogo = "/estacionamientos/admin";
+        String habilitacion = catalogo + "/10/habilitacion";
+        String altaVehiculo = "/estacionamientos/vehiculos";
+        iniciarSesion(2L);
+        for (String ruta : List.of(altaVehiculo, RESERVAR, CANCELAR + "100/cancelar",
+                ADMIN + "/100/cancelar", catalogo, habilitacion)) {
+            assertEquals(403, post(ruta, "").statusCode(), ruta);
+            assertEquals(403, post(ruta, "token=incorrecto").statusCode(), ruta);
+        }
+        verifyNoInteractions(espacios, reservas, em);
+        verify(vehiculos, never()).registrarVehiculo(any(), any());
+
+        when(espacios.findAll()).thenReturn(List.of(espacio));
+        String pagina = get(catalogo).body();
+        assertRedireccion(post(catalogo, tokenDeFormulario(pagina, catalogo)
+                + "&codigo=C02&tipo=COMUN&habilitado=true"), 303, catalogo);
+        assertRedireccion(post(habilitacion, tokenDeFormulario(pagina, habilitacion)
+                + "&habilitado=false"), 303, catalogo);
+        verify(espacios).save(argThat(e -> "C02".equals(e.getCodigo())));
+        verify(espacio).setHabilitado(false);
+
+        iniciarSesion(1L);
+        assertRedireccion(post(altaVehiculo, tokenDeFormulario(get(PERSONAL).body(), altaVehiculo)
+                + "&patente=ABCD12"), 302, PERSONAL + "?creado=1");
+        verify(vehiculos).registrarVehiculo("ABCD12", 1L);
+    }
+
+    private HttpResponse<String> postDesdeVistaPersonal(String ruta, String datos)
+            throws IOException, InterruptedException {
+        return post(ruta, tokenDeFormulario(get(PERSONAL).body(), RESERVAR) + "&" + datos);
+    }
+
+    private String tokenDeFormulario(String html, String accion) {
+        var formulario = Pattern.compile("(?s)<form\\b[^>]*action=\"" + Pattern.quote(accion)
+                + "\"[^>]*>(.*?)</form>").matcher(html);
+        assertTrue(formulario.find(), accion);
+        var token = Pattern.compile("name=\"token\" value=\"([^\"]+)\"").matcher(formulario.group(1));
+        assertTrue(token.find(), accion);
+        return "token=" + token.group(1);
     }
 
     private HttpResponse<String> post(String ruta, String datos) throws IOException, InterruptedException {

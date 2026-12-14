@@ -4,7 +4,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.time.format.DateTimeFormatter;
-import java.util.UUID;
 import java.util.function.Function;
 
 import org.slf4j.Logger;
@@ -21,7 +20,6 @@ public class IngresoEstacionamientoController {
             LoggerFactory.getLogger(IngresoEstacionamientoController.class);
     private static final String RUTA = "/estacionamientos/ingreso";
     private static final String AVISO = "avisoIngreso";
-    private static final String TOKEN = "tokenIngreso";
 
     private static final DateTimeFormatter FORMATO =
             DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
@@ -47,11 +45,7 @@ public class IngresoEstacionamientoController {
         try {
             service.verificarEncargado(usuarioId);
 
-            String token = ctx.sessionAttribute(TOKEN);
-            if (token == null) {
-                token = UUID.randomUUID().toString();
-                ctx.sessionAttribute(TOKEN, token);
-            }
+            String token = TokenEstacionamiento.obtener(ctx);
 
             Aviso aviso = ctx.sessionAttribute(AVISO);
             ctx.sessionAttribute(AVISO, null);
@@ -116,10 +110,7 @@ public class IngresoEstacionamientoController {
         try {
             service.verificarEncargado(usuarioId);
 
-            String token = ctx.sessionAttribute(TOKEN);
-            if (token == null || !token.equals(ctx.formParam("token"))) {
-                ctx.status(HttpStatus.FORBIDDEN).result(
-                        "Formulario inválido. Vuelve a abrir la página de ingreso.");
+            if (!TokenEstacionamiento.validar(ctx)) {
                 return;
             }
 
