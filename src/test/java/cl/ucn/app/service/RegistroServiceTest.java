@@ -10,7 +10,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
 
@@ -103,13 +103,14 @@ class RegistroServiceTest {
 
     @Test
     void rechazaElCodigoAlCumplirQuinceMinutos() {
-        Clock reloj = mock(Clock.class);
-        when(reloj.instant()).thenReturn(Instant.EPOCH, Instant.EPOCH.plusSeconds(900));
+        FakesTutorias.RelojDePrueba reloj = new FakesTutorias.RelojDePrueba(Instant.EPOCH);
         service = new RegistroService(repository, reloj);
         Estudiante ficha = FakesTutorias.estudiante(5L, "nuevo@alumnos.ucn.cl");
         ficha.setUsuario(null);
         when(repository.buscarEstudiante(ficha.getCorreo())).thenReturn(Optional.of(ficha));
         String codigo = service.emitirCodigo(ficha.getCorreo());
+
+        reloj.avanzar(Duration.ofMinutes(15));
 
         assertThrows(TutoriaValidacionException.class, () -> service.registrar(formulario(), codigo));
         verify(repository, never()).guardar(any(), any());

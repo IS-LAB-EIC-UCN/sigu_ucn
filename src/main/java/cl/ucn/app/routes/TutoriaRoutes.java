@@ -41,10 +41,12 @@ public final class TutoriaRoutes {
                 new ReservaTutoriaService(tutorias, inscripciones, estudiantes, transaccion, reloj),
                 new AsignaturaService(asignaturas, tutorias),
                 new TutorService(tutores, estudiantes, asignaturas),
-                new TutoriaBusquedaService(tutorias, inscripciones));
+                new TutoriaBusquedaService(tutorias, inscripciones, reloj),
+                reloj);
         GestionTutoriaController gestion = new GestionTutoriaController(
                 new GestionTutoriaService(tutorias, inscripciones, transaccion, reloj));
-        AgendaController agendaController = new AgendaController(new AgendaService(estudiantes, inscripciones, tutorias));
+        AgendaController agendaController = new AgendaController(
+                new AgendaService(estudiantes, inscripciones, tutorias), reloj);
 
         config.routes.before("/tutorias", AuthMiddleware::requireLogin);
         config.routes.before("/tutorias/*", AuthMiddleware::requireLogin);

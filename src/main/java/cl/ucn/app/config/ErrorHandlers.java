@@ -26,6 +26,13 @@ public final class ErrorHandlers {
     private static final String ENCABEZADO_500 = "Error inesperado";
 
     private static final String MENSAJE_404 = "La página que buscas no existe o fue movida.";
+    private static final String MENSAJE_HTTP = "No fue posible completar la solicitud.";
+
+    // Javalin ejecuta los manejadores error(404/500) también después de un manejador de
+    // excepción. Esta marca evita que reemplacen el mensaje específico ya mostrado, por
+    // ejemplo "La tutoría solicitada no existe.".
+    static final String ERROR_MOSTRADO = "tutoriasErrorMostrado";
+
     static final String MENSAJE_500 = "Ocurrió un error inesperado. Intenta nuevamente en unos minutos.";
 
     private ErrorHandlers() {
@@ -68,7 +75,8 @@ public final class ErrorHandlers {
             responder(ctx, 500, ENCABEZADO_500, MENSAJE_500, e);
             return;
         }
-        responder(ctx, estado, encabezadoPara(estado), e.getMessage(), e);
+        // Los mensajes de Javalin vienen en inglés y con detalles internos ("Endpoint GET /x not found").
+        responder(ctx, estado, encabezadoPara(estado), estado == 404 ? MENSAJE_404 : MENSAJE_HTTP, e);
     }
 
     static void manejarInesperado(Exception e, Context ctx) {
@@ -76,10 +84,16 @@ public final class ErrorHandlers {
     }
 
     static void manejarError404(Context ctx) {
+        if (ctx.attribute(ERROR_MOSTRADO) != null) {
+            return;
+        }
         renderizar(ctx, 404, ENCABEZADO_404, MENSAJE_404);
     }
 
     static void manejarError500(Context ctx) {
+        if (ctx.attribute(ERROR_MOSTRADO) != null) {
+            return;
+        }
         renderizar(ctx, 500, ENCABEZADO_500, MENSAJE_500);
     }
 
@@ -107,6 +121,7 @@ public final class ErrorHandlers {
             if (ctx.res().isCommitted()) {
                 return;
             }
+            ctx.attribute(ERROR_MOSTRADO, Boolean.TRUE);
             Map<String, Object> model = VistaUtil.modeloBase(ctx, TITULO);
             model.put("encabezado", encabezado);
             model.put("mensaje", mensaje);

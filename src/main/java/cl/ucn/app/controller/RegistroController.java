@@ -46,7 +46,11 @@ public class RegistroController {
             ctx.redirect("/login");
         } catch (TutoriaValidacionException e) {
             ctx.status(400);
-            ctx.render("registro.jte", modelo(e, form));
+            Map<String, Object> model = modelo(e, form);
+            // El código no forma parte de RegistroForm; se conserva para no tener que pedirlo de nuevo.
+            String codigo = ctx.formParam("codigo");
+            model.put("codigo", codigo == null ? "" : codigo);
+            ctx.render("registro.jte", model);
         }
     }
 

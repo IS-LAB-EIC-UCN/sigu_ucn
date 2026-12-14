@@ -88,7 +88,7 @@ public class InscripcionTutoriaRepositoryImpl implements InscripcionTutoriaRepos
             em.getTransaction().begin();
             em.persist(inscripcion);
             em.getTransaction().commit();
-        } catch (Exception e) {
+        } catch (RuntimeException | Error e) {
             if (em.getTransaction().isActive()) {
                 em.getTransaction().rollback();
             }

@@ -32,7 +32,8 @@ public class JpaTransaccion implements Transaccion {
                 T resultado = accion.apply(em);
                 tx.commit();
                 return resultado;
-            } catch (RuntimeException e) {
+            } catch (RuntimeException | Error e) {
+                // También ante un Error: si no, la transacción quedaría abierta con sus bloqueos.
                 if (tx.isActive()) {
                     try {
                         tx.rollback();

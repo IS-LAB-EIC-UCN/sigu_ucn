@@ -80,7 +80,7 @@ public class AsignaturaRepositoryImpl implements AsignaturaRepository {
             em.getTransaction().begin();
             em.persist(asignatura);
             em.getTransaction().commit();
-        } catch (Exception e) {
+        } catch (RuntimeException | Error e) {
             if (em.getTransaction().isActive()) {
                 em.getTransaction().rollback();
             }
@@ -97,7 +97,7 @@ public class AsignaturaRepositoryImpl implements AsignaturaRepository {
             em.getTransaction().begin();
             em.merge(asignatura);
             em.getTransaction().commit();
-        } catch (Exception e) {
+        } catch (RuntimeException | Error e) {
             if (em.getTransaction().isActive()) {
                 em.getTransaction().rollback();
             }

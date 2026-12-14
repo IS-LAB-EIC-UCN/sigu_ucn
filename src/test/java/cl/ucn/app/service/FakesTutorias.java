@@ -17,7 +17,12 @@ import cl.ucn.app.repository.TutoriaRepository;
 import jakarta.persistence.EntityManager;
 
 import java.lang.reflect.Field;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -57,6 +62,43 @@ final class FakesTutorias {
     static Tutor tutor(Long id, Estudiante estudiante, Asignatura... certificadas) {
         Set<Asignatura> asignaturas = new HashSet<>(List.of(certificadas));
         return conId(new Tutor(estudiante, asignaturas), id);
+    }
+
+    /**
+     * Reloj que la prueba puede adelantar. Reemplaza a mock(Clock.class), que falla en
+     * JDK recientes porque Mockito no puede modificar las clases de java.time.
+     */
+    static class RelojDePrueba extends Clock {
+        private Instant ahora;
+        private final ZoneId zona;
+
+        RelojDePrueba(Instant inicio) {
+            this(inicio, ZoneOffset.UTC);
+        }
+
+        RelojDePrueba(Instant inicio, ZoneId zona) {
+            this.ahora = inicio;
+            this.zona = zona;
+        }
+
+        void avanzar(Duration duracion) {
+            ahora = ahora.plus(duracion);
+        }
+
+        @Override
+        public ZoneId getZone() {
+            return zona;
+        }
+
+        @Override
+        public Clock withZone(ZoneId nuevaZona) {
+            return new RelojDePrueba(ahora, nuevaZona);
+        }
+
+        @Override
+        public Instant instant() {
+            return ahora;
+        }
     }
 
     static class TransaccionFalsa implements Transaccion {

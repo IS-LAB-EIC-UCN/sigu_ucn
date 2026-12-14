@@ -5,15 +5,18 @@ import cl.ucn.app.util.SessionUtil;
 import cl.ucn.app.util.VistaUtil;
 import io.javalin.http.Context;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.Map;
 
 public class AgendaController {
 
     private final AgendaService agendaService;
+    private final Clock reloj;
 
-    public AgendaController(AgendaService agendaService) {
+    public AgendaController(AgendaService agendaService, Clock reloj) {
         this.agendaService = agendaService;
+        this.reloj = reloj;
     }
 
     public void mostrar(Context ctx) {
@@ -25,7 +28,7 @@ public class AgendaController {
     }
 
     private void mostrar(Context ctx, boolean historial) {
-        LocalDateTime ahora = LocalDateTime.now();
+        LocalDateTime ahora = LocalDateTime.now(reloj);
         String titulo = historial ? "Historial" : "Mi agenda";
         Map<String, Object> model = VistaUtil.modeloBase(ctx, titulo + " - SIGU-UCN");
         model.put("historial", historial);

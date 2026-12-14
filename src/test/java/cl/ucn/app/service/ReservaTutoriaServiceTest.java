@@ -78,6 +78,66 @@ class ReservaTutoriaServiceTest {
     }
 
     @Test
+    void cancelarSinMotivoGuardaElMotivoPorDefecto() {
+        InscripcionTutoria inscripcion = conId(new InscripcionTutoria(tutoria, estudiante), 502L);
+        inscripcionRepo.inscripcion = inscripcion;
+
+        servicio.cancelar(USUARIO_ID, 502L, "   ");
+
+        assertEquals(EstadoInscripcion.CANCELADA, inscripcion.getEstado());
+        assertEquals("Cancelada por el estudiante", inscripcion.getMotivoCancelacion());
+    }
+
+    @Test
+    void rechazaCancelarUnaReservaYaCancelada() {
+        InscripcionTutoria inscripcion = conId(new InscripcionTutoria(tutoria, estudiante), 503L);
+        inscripcion.setEstado(EstadoInscripcion.CANCELADA);
+        inscripcionRepo.inscripcion = inscripcion;
+
+        TutoriaValidacionException error = assertThrows(TutoriaValidacionException.class,
+                () -> servicio.cancelar(USUARIO_ID, 503L, null));
+
+        assertEquals("Esta reserva ya fue cancelada.", error.getMessage());
+        assertTrue(inscripcionRepo.guardadas.isEmpty());
+    }
+
+    @Test
+    void rechazaCancelarSiElTutorYaCanceloLaTutoria() {
+        tutoria.setEstado(EstadoTutoria.CANCELADA);
+        InscripcionTutoria inscripcion = conId(new InscripcionTutoria(tutoria, estudiante), 504L);
+        inscripcionRepo.inscripcion = inscripcion;
+
+        TutoriaValidacionException error = assertThrows(TutoriaValidacionException.class,
+                () -> servicio.cancelar(USUARIO_ID, 504L, null));
+
+        assertEquals("La tutoría ya fue cancelada.", error.getMessage());
+        assertTrue(inscripcionRepo.guardadas.isEmpty());
+    }
+
+    @Test
+    void rechazaCancelarUnaTutoriaQueYaComenzo() {
+        // El reloj marca el 16/11 a las 09:00; la tutoría empezó a las 08:30.
+        tutoria.setInicio(LocalDateTime.of(2026, 11, 16, 8, 30));
+        InscripcionTutoria inscripcion = conId(new InscripcionTutoria(tutoria, estudiante), 505L);
+        inscripcionRepo.inscripcion = inscripcion;
+
+        TutoriaValidacionException error = assertThrows(TutoriaValidacionException.class,
+                () -> servicio.cancelar(USUARIO_ID, 505L, null));
+
+        assertEquals("No puedes cancelar una tutoría que ya comenzó.", error.getMessage());
+        assertEquals(EstadoInscripcion.RESERVADA, inscripcion.getEstado());
+    }
+
+    @Test
+    void rechazaUnMotivoDeCancelacionDeMasDe255Caracteres() {
+        TutoriaValidacionException error = assertThrows(TutoriaValidacionException.class,
+                () -> servicio.cancelar(USUARIO_ID, 506L, "x".repeat(256)));
+
+        assertEquals("motivo", error.getCampo());
+        assertTrue(inscripcionRepo.guardadas.isEmpty());
+    }
+
+    @Test
     void reservaExitosaCreaLaInscripcionReservada() {
         InscripcionTutoria inscripcion = servicio.reservar(USUARIO_ID, TUTORIA_ID);
 

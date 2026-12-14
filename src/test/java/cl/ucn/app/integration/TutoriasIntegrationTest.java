@@ -15,6 +15,7 @@ import cl.ucn.app.repository.EstudianteRepository;
 import cl.ucn.app.repository.EstudianteRepositoryImpl;
 import cl.ucn.app.repository.InscripcionTutoriaRepository;
 import cl.ucn.app.repository.InscripcionTutoriaRepositoryImpl;
+import cl.ucn.app.repository.TutorRepositoryImpl;
 import cl.ucn.app.repository.TutoriaRepository;
 import cl.ucn.app.repository.TutoriaRepositoryImpl;
 import cl.ucn.app.service.AgendaService;
@@ -48,8 +49,13 @@ class TutoriasIntegrationTest {
     private final EstudianteRepository estudianteRepository = new EstudianteRepositoryImpl();
     private final TutoriaRepository tutoriaRepository = new TutoriaRepositoryImpl();
     private final InscripcionTutoriaRepository inscripcionRepository = new InscripcionTutoriaRepositoryImpl();
-    private final TutoriaService tutoriaService = new TutoriaService();
-    private final ReservaTutoriaService reservaService = new ReservaTutoriaService();
+    private final JpaTransaccion transaccion = new JpaTransaccion();
+    // Igual que TutoriaRoutes: las implementaciones JPA se inyectan por constructor.
+    private final TutoriaService tutoriaService = new TutoriaService(
+            tutoriaRepository, new TutorRepositoryImpl(), transaccion, Clock.systemDefaultZone());
+    private final ReservaTutoriaService reservaService = new ReservaTutoriaService(
+            tutoriaRepository, inscripcionRepository, estudianteRepository, transaccion,
+            Clock.systemDefaultZone());
 
     private Long asignaturaId;
     private Long usuarioTutoraId;

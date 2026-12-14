@@ -8,11 +8,8 @@ import cl.ucn.app.model.Estudiante;
 import cl.ucn.app.model.InscripcionTutoria;
 import cl.ucn.app.model.Tutoria;
 import cl.ucn.app.repository.EstudianteRepository;
-import cl.ucn.app.repository.EstudianteRepositoryImpl;
 import cl.ucn.app.repository.InscripcionTutoriaRepository;
-import cl.ucn.app.repository.InscripcionTutoriaRepositoryImpl;
 import cl.ucn.app.repository.TutoriaRepository;
-import cl.ucn.app.repository.TutoriaRepositoryImpl;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -34,11 +31,6 @@ public class ReservaTutoriaService {
         this.estudianteRepository = estudianteRepository;
         this.transaccion = transaccion;
         this.reloj = reloj;
-    }
-
-    public ReservaTutoriaService() {
-        this(new TutoriaRepositoryImpl(), new InscripcionTutoriaRepositoryImpl(),
-                new EstudianteRepositoryImpl(), new JpaTransaccion(), Clock.systemDefaultZone());
     }
 
     public boolean tienePerfil(Long usuarioId) {

@@ -6,6 +6,7 @@ import cl.ucn.app.exception.NotFoundException;
 import cl.ucn.app.exception.ValidationException;
 import cl.ucn.app.service.TutoriaValidacionException;
 import io.javalin.http.Context;
+import io.javalin.http.NotFoundResponse;
 import jakarta.servlet.http.HttpServletResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -99,6 +100,28 @@ class ErrorHandlersTest {
         Map<String, Object> modelo = capturarModelo();
         assertEquals("Página no encontrada", modelo.get("encabezado"));
         assertTrue(String.valueOf(modelo.get("mensaje")).contains("no existe"));
+    }
+
+    @Test
+    void elManejador404NoReemplazaElMensajeDeUnaExcepcionYaMostrada() {
+        // Javalin ejecuta error(404) después de manejarNoEncontrado en la misma petición.
+        ErrorHandlers.manejarNoEncontrado(new NotFoundException("La tutoría solicitada no existe."), ctx);
+        verify(ctx).attribute(ErrorHandlers.ERROR_MOSTRADO, Boolean.TRUE);
+        when(ctx.attribute(ErrorHandlers.ERROR_MOSTRADO)).thenReturn(Boolean.TRUE);
+
+        ErrorHandlers.manejarError404(ctx);
+
+        assertEquals("La tutoría solicitada no existe.", capturarModelo().get("mensaje"));
+    }
+
+    @Test
+    void unaRutaInexistenteDeJavalinNoMuestraSuMensajeInterno() {
+        ErrorHandlers.manejarHttp(new NotFoundResponse("Endpoint GET /tutorias/x/y not found"), ctx);
+
+        verify(ctx).status(404);
+        String mensaje = String.valueOf(capturarModelo().get("mensaje"));
+        assertFalse(mensaje.contains("Endpoint"));
+        assertTrue(mensaje.contains("no existe"));
     }
 
     @Test

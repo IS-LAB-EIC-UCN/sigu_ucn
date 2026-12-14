@@ -67,7 +67,7 @@ public class TutorRepositoryImpl implements TutorRepository {
             em.getTransaction().begin();
             em.persist(tutor);
             em.getTransaction().commit();
-        } catch (Exception e) {
+        } catch (RuntimeException | Error e) {
             if (em.getTransaction().isActive()) {
                 em.getTransaction().rollback();
             }

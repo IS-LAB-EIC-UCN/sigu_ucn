@@ -8,6 +8,7 @@ import cl.ucn.app.repository.AsignaturaRepository;
 import cl.ucn.app.repository.TutoriaRepository;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 public class AsignaturaService {
@@ -91,7 +92,7 @@ public class AsignaturaService {
     }
 
     private Asignatura leerDatos(AsignaturaForm form) {
-        String codigo = validarTexto(form.codigo(), "codigo", "código", LARGO_MAXIMO_CODIGO).toUpperCase();
+        String codigo = validarTexto(form.codigo(), "codigo", "código", LARGO_MAXIMO_CODIGO).toUpperCase(Locale.ROOT);
         if (!codigo.matches("[A-Z0-9-]+")) {
             throw new TutoriaValidacionException("codigo",
                     "El código solo puede contener letras, números y guiones.");

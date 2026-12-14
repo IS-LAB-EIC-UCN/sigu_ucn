@@ -64,8 +64,8 @@ public class Tutoria {
         return Duration.between(inicio, fin).toMinutes();
     }
 
-    public boolean estaDisponible() {
-        return estado == EstadoTutoria.PUBLICADA && inicio.isAfter(LocalDateTime.now());
+    public boolean estaDisponible(LocalDateTime ahora) {
+        return estado == EstadoTutoria.PUBLICADA && inicio.isAfter(ahora);
     }
 
     public Long getId() {

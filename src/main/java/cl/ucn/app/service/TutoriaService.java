@@ -9,9 +9,7 @@ import cl.ucn.app.model.ModalidadTutoria;
 import cl.ucn.app.model.Tutor;
 import cl.ucn.app.model.Tutoria;
 import cl.ucn.app.repository.TutorRepository;
-import cl.ucn.app.repository.TutorRepositoryImpl;
 import cl.ucn.app.repository.TutoriaRepository;
-import cl.ucn.app.repository.TutoriaRepositoryImpl;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -22,6 +20,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 public class TutoriaService {
@@ -43,11 +42,6 @@ public class TutoriaService {
         this.tutorRepository = tutorRepository;
         this.transaccion = transaccion;
         this.reloj = reloj;
-    }
-
-    public TutoriaService() {
-        this(new TutoriaRepositoryImpl(), new TutorRepositoryImpl(), new JpaTransaccion(),
-                Clock.systemDefaultZone());
     }
 
     public List<Asignatura> asignaturasCertificadas(Long usuarioId) {
@@ -223,7 +217,7 @@ public class TutoriaService {
 
     private static ModalidadTutoria leerModalidad(String valor) {
         try {
-            return valor == null || valor.isBlank() ? null : ModalidadTutoria.valueOf(valor.trim().toUpperCase());
+            return valor == null || valor.isBlank() ? null : ModalidadTutoria.valueOf(valor.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
             return null;
         }

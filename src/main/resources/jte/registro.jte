@@ -1,6 +1,7 @@
 @param cl.ucn.app.dto.RegistroForm form
 @param String error
 @param String campoError
+@param String codigo = ""
 
 <!DOCTYPE html>
 <html lang="es">
@@ -50,7 +51,7 @@
             </div>
             <div class="form-group">
                 <label for="codigo">Código de registro (solo si ya tienes ficha académica)</label>
-                <input id="codigo" name="codigo" maxlength="36" autocomplete="one-time-code"
+                <input id="codigo" name="codigo" maxlength="36" autocomplete="one-time-code" value="${codigo}"
                        aria-invalid="${"codigo".equals(campoError)}">
             </div>
             <button type="submit" class="primary-btn">Registrarse</button>

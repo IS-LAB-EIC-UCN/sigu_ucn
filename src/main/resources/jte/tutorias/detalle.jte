@@ -49,7 +49,7 @@ content = @`
                 <dd>${tutoria.estadoAgenda(ahora)}</dd>
             </dl>
 
-            @if(!tutoria.tutoria().estaDisponible())
+            @if(!tutoria.tutoria().estaDisponible(ahora))
                 <p class="tut-vacio">Esta tutoría ya no admite reservas.</p>
             @elseif(esPropia)
                 <p>Esta tutoría la dictas tú. Puedes gestionarla desde <a href="/tutorias/agenda">Mi agenda</a>.</p>

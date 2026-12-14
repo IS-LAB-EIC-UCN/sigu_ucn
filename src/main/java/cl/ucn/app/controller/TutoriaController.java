@@ -4,6 +4,7 @@ import cl.ucn.app.dto.TutoriaDetalle;
 import cl.ucn.app.dto.TutoriaFiltro;
 import cl.ucn.app.dto.TutoriaForm;
 import cl.ucn.app.exception.ForbiddenException;
+import cl.ucn.app.exception.ValidationException;
 import cl.ucn.app.model.Tutoria;
 import cl.ucn.app.service.AsignaturaService;
 import cl.ucn.app.service.TutorService;
@@ -15,6 +16,7 @@ import cl.ucn.app.util.SessionUtil;
 import cl.ucn.app.util.VistaUtil;
 import io.javalin.http.Context;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
@@ -30,10 +32,12 @@ public class TutoriaController {
     private final ReservaTutoriaService reservaService;
     private final AsignaturaService asignaturaService;
     private final TutorService tutorService;
+    private final Clock reloj;
 
     public TutoriaController(TutoriaService tutoriaService, ReservaTutoriaService reservaService,
                              AsignaturaService asignaturaService, TutorService tutorService,
-                             TutoriaBusquedaService busquedaService) {
+                             TutoriaBusquedaService busquedaService, Clock reloj) {
+        this.reloj = reloj;
         this.busquedaService = busquedaService;
         this.tutoriaService = tutoriaService;
         this.reservaService = reservaService;
@@ -46,32 +50,44 @@ public class TutoriaController {
     }
 
     public void listar(Context ctx) {
-        TutoriaFiltro filtro = TutoriaFiltro.desde(
-                ctx.queryParam("asignaturaId"), ctx.queryParam("tutorId"), ctx.queryParam("fecha"));
+        String mensaje = ctx.consumeSessionAttribute(MENSAJE);
+        String error = ctx.consumeSessionAttribute(ERROR);
+        TutoriaFiltro filtro;
+        try {
+            filtro = TutoriaFiltro.desde(
+                    ctx.queryParam("asignaturaId"), ctx.queryParam("tutorId"), ctx.queryParam("fecha"));
+        } catch (ValidationException e) {
+            // Un filtro mal escrito no debe ocultar el listado: se muestra sin filtros y con el aviso.
+            filtro = TutoriaFiltro.vacio();
+            error = error != null ? error : e.getMessage();
+        }
 
         Map<String, Object> model = crearModelo(ctx, "Tutorías disponibles - SIGU-UCN");
         model.put("tutorias", busquedaService.buscar(filtro));
         model.put("filtro", filtro);
         model.put("asignaturas", asignaturaService.listar());
         model.put("tutores", tutorService.listar());
-        model.put("mensaje", ctx.consumeSessionAttribute(MENSAJE));
-        model.put("error", ctx.consumeSessionAttribute(ERROR));
+        model.put("mensaje", mensaje);
+        model.put("error", error);
         ctx.render("tutorias/listado.jte", model);
     }
 
     public void detalle(Context ctx) {
         Long usuarioId = SessionUtil.usuarioId(ctx);
         Long id = leerId(ctx, "id");
+        // Los avisos se leen antes de buscar, para que no queden pendientes si la tutoría no existe.
+        String mensaje = ctx.consumeSessionAttribute(MENSAJE);
+        String error = ctx.consumeSessionAttribute(ERROR);
 
         TutoriaDetalle tutoria = busquedaService.buscarDetalle(id);
 
         Map<String, Object> model = crearModelo(ctx, "Detalle de tutoría - SIGU-UCN");
         model.put("tutoria", tutoria);
-        model.put("ahora", LocalDateTime.now());
+        model.put("ahora", LocalDateTime.now(reloj));
         model.put("esPropia", tutoria.tutoria().getTutor().getId().equals(SessionUtil.tutorId(ctx)));
         model.put("yaReservada", reservaService.tieneReservaActiva(usuarioId, id));
-        model.put("mensaje", ctx.consumeSessionAttribute(MENSAJE));
-        model.put("error", ctx.consumeSessionAttribute(ERROR));
+        model.put("mensaje", mensaje);
+        model.put("error", error);
         ctx.render("tutorias/detalle.jte", model);
     }
 

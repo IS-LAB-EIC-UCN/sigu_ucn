@@ -1,5 +1,6 @@
 package cl.ucn.app.controller;
 
+import cl.ucn.app.dto.NominaTutoria;
 import cl.ucn.app.service.GestionTutoriaService;
 import cl.ucn.app.service.TutoriaValidacionException;
 import cl.ucn.app.util.SessionUtil;
@@ -30,10 +31,21 @@ public class GestionTutoriaController {
 
     public void mostrarAsistencia(Context ctx) {
         Long id = idTutoria(ctx);
+        // El aviso se lee antes de consultar, para que no quede pendiente si la consulta falla.
+        String error = ctx.consumeSessionAttribute("tutoriasError");
+        NominaTutoria nomina;
+        try {
+            nomina = servicio.consultarAsistencia(SessionUtil.tutorId(ctx), id);
+        } catch (TutoriaValidacionException e) {
+            // Tutoría en curso, cancelada o ya realizada: se informa en la agenda.
+            ctx.sessionAttribute("tutoriasError", e.getMessage());
+            ctx.redirect("/tutorias/agenda");
+            return;
+        }
         Map<String, Object> modelo = VistaUtil.modeloBase(ctx, "Asistencia - SIGU-UCN");
-        modelo.put("nomina", servicio.consultarAsistencia(SessionUtil.tutorId(ctx), id));
+        modelo.put("nomina", nomina);
         modelo.put("tutoriaId", id);
-        modelo.put("error", ctx.consumeSessionAttribute("tutoriasError"));
+        modelo.put("error", error);
         ctx.render("tutorias/asistencia.jte", modelo);
     }
 
@@ -44,11 +56,10 @@ public class GestionTutoriaController {
             ctx.sessionAttribute("tutoriasMensaje", "Asistencia registrada. La tutoría quedó realizada.");
             ctx.redirect("/tutorias/historial");
         } catch (TutoriaValidacionException e) {
-            if (e.getCampo() == null) {
-                throw e;
-            }
             ctx.sessionAttribute("tutoriasError", e.getMessage());
-            ctx.redirect("/tutorias/" + id + "/asistencia");
+            // Sin campo es un error de estado (por ejemplo, la asistencia ya se registró en otra
+            // pestaña): volver a la nómina no tiene sentido, así que se informa en la agenda.
+            ctx.redirect(e.getCampo() == null ? "/tutorias/agenda" : "/tutorias/" + id + "/asistencia");
         }
     }
 

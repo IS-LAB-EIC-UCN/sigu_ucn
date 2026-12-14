@@ -12,8 +12,11 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.lang.reflect.Field;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 
@@ -22,6 +25,9 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class TutoriaBusquedaServiceTest {
+
+    private static final Clock RELOJ = Clock.fixed(Instant.parse("2026-11-16T12:00:00Z"), ZoneOffset.UTC);
+    private static final LocalDateTime AHORA = LocalDateTime.of(2026, 11, 16, 12, 0);
 
     @Mock
     private TutoriaRepository tutoriaRepository;
@@ -38,7 +44,7 @@ class TutoriaBusquedaServiceTest {
         when(inscripcionRepository.contarActivasPorTutorias(List.of(1L, 2L))).thenReturn(Map.of(1L, 1L, 2L, 2L));
 
         List<TutoriaDetalle> resultado = new TutoriaBusquedaService(
-                tutoriaRepository, inscripcionRepository)
+                tutoriaRepository, inscripcionRepository, RELOJ)
                 .buscar(new TutoriaFiltro(null, null, LocalDate.now()));
 
         assertEquals(1, resultado.size());
@@ -46,13 +52,14 @@ class TutoriaBusquedaServiceTest {
     }
 
     @Test
-    void reenviaFiltrosAlRepositorio() {
+    void reenviaFiltrosYLaHoraDelRelojAlRepositorio() {
         TutoriaFiltro filtro = new TutoriaFiltro(4L, 8L, LocalDate.of(2026, 11, 16));
         when(tutoriaRepository.buscarDisponibles(eq(filtro), any())).thenReturn(List.of());
 
-        new TutoriaBusquedaService(tutoriaRepository, inscripcionRepository).buscar(filtro);
+        new TutoriaBusquedaService(tutoriaRepository, inscripcionRepository, RELOJ).buscar(filtro);
 
-        verify(tutoriaRepository).buscarDisponibles(eq(filtro), any());
+        // Solo se buscan tutorías posteriores a la hora del reloj inyectado.
+        verify(tutoriaRepository).buscarDisponibles(filtro, AHORA);
     }
 
     private Tutoria tutoria(Long id, int capacidad) {

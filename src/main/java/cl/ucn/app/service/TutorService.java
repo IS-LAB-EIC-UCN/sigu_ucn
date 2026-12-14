@@ -12,6 +12,7 @@ import cl.ucn.app.repository.TutorRepository;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 
 public class TutorService {
 
@@ -55,7 +56,7 @@ public class TutorService {
     }
 
     private Estudiante buscarEstudianteHabilitable(String valor) {
-        String correo = valor == null ? "" : valor.trim().toLowerCase();
+        String correo = valor == null ? "" : valor.trim().toLowerCase(Locale.ROOT);
         if (correo.isEmpty()) {
             throw new TutoriaValidacionException("correo", "Debe ingresar el correo institucional del estudiante.");
         }

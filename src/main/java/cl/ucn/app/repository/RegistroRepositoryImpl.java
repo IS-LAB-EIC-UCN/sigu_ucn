@@ -66,7 +66,7 @@ public class RegistroRepositoryImpl implements RegistroRepository {
                 ficha.setUsuario(usuario);
             }
             em.getTransaction().commit();
-        } catch (Exception e) {
+        } catch (RuntimeException | Error e) {
             if (em.getTransaction().isActive()) {
                 em.getTransaction().rollback();
             }

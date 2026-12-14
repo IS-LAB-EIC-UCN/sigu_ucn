@@ -115,7 +115,7 @@ public class TutoriaRepositoryImpl implements TutoriaRepository {
             em.getTransaction().begin();
             em.persist(tutoria);
             em.getTransaction().commit();
-        } catch (Exception e) {
+        } catch (RuntimeException | Error e) {
             if (em.getTransaction().isActive()) {
                 em.getTransaction().rollback();
             }
