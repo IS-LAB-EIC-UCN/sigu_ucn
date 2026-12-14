@@ -92,7 +92,7 @@ Cada rol ve una pantalla distinta: el estudiante ve "Crear nuevo ticket" y "Come
 - **"Server Error" al iniciar sesión:** es la zona horaria. Detén la app y levántala con `MAVEN_OPTS` (ver `COMANDOS.md`).
 - **No aparece el técnico al asignar:** faltan las migraciones. Corre `docker compose down -v` y `docker compose up -d`, y reinicia la app.
 - **Un botón no hace nada:** recarga la página (`F5`). Las listas se cargan al abrir la página.
-- **Se cae todo:** pasa a la diapositiva 8 (pruebas) y corre `mvn test` en otra terminal para mostrar las 89 pruebas en verde.
+- **Se cae todo:** pasa a la diapositiva 8 (pruebas) y corre `mvn test -Duser.timezone=America/Santiago` en otra terminal para mostrar las 89 pruebas en verde (detalles en la sección 5 de `COMANDOS.md`).
 
 ## Qué se probó antes de escribir esta guía
 

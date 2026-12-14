@@ -116,9 +116,15 @@ Si el `DELETE` falla con un error de llave foránea (`violates foreign key const
 ## 5. Pruebas automáticas (opcional, antes de la demo)
 
 ```bash
-mvn test
+mvn test -Duser.timezone=America/Santiago
 ```
-Corre las 89 pruebas: 84 unitarias (JUnit 5 y Mockito) y 5 de integración contra PostgreSQL. Con la base levantada deben pasar todas. Si la base está apagada, las 5 de integración se saltan en vez de fallar. Córrelo con la app detenida o en otra terminal.
+En Windows (PowerShell): `mvn test "-Duser.timezone=America/Santiago"`.
+
+Corre las 89 pruebas: 84 unitarias (JUnit 5 y Mockito) y 5 de integración contra PostgreSQL. Con la base levantada debe terminar en `Tests run: 89, Failures: 0, Errors: 0, Skipped: 0` y `BUILD SUCCESS`. Córrelo con la app detenida o en otra terminal.
+
+Si aparece `Skipped: 5`, las pruebas de integración no pudieron conectarse a la base y se saltaron en vez de fallar. Pasa si la base está apagada o si falta `-Duser.timezone=America/Santiago` en un PC con la zona horaria `Chile/Continental`, el mismo problema del login.
+
+Con una versión de Java muy nueva (pasó con Java 27), si Mockito falla con un error de `bytebuddy`, agrega `-DargLine=-Dnet.bytebuddy.experimental=true` al mismo comando.
 
 Las pruebas de integración borran los tickets que crean, pero no reinician la numeración. Si corres `mvn test` antes de la demo, limpia la base después (sección 4) para que el ticket de la demo sea el #1.
 
