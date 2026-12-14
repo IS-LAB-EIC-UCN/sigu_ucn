@@ -9,7 +9,7 @@ import jakarta.persistence.EntityManager;
 import java.util.List;
 import java.util.function.Predicate;
 
-public class JpaPermisosSoporteRepository implements PermisosSoporteRepository {
+public class JpaPermisosSoporteRepository implements PermisosSoporteRepository, TecnicoRepository {
     @Override
     public boolean esAdministrador(Long usuarioId) {
         return comprobarRol(usuarioId, RolesSoporte::esAdministrador);
