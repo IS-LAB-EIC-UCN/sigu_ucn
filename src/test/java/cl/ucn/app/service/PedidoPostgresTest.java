@@ -6,6 +6,7 @@ import cl.ucn.app.model.DetallePedido;
 import cl.ucn.app.model.Pedido;
 import cl.ucn.app.model.Producto;
 import cl.ucn.app.model.Usuario;
+import cl.ucn.app.repository.PedidoRepository;
 import cl.ucn.app.repository.ProductoRepository;
 import cl.ucn.app.repository.UsuarioRepository;
 import jakarta.persistence.EntityManager;
@@ -25,7 +26,8 @@ import static org.junit.jupiter.api.Assertions.*;
 @EnabledIfSystemProperty(named = "cafeteria.integration", matches = "true")
 class PedidoPostgresTest {
 
-    private final PedidoService pedidos = new PedidoService();
+    private final PedidoRepository pedidoRepository = new PedidoRepository();
+    private final PedidoService pedidos = new PedidoService(pedidoRepository);
     private final ProductoService productos = new ProductoService();
     private final ProductoRepository productoRepository = new ProductoRepository();
     private final String nombreCategoria = "Prueba-Bloque2-" + UUID.randomUUID();
@@ -87,6 +89,50 @@ class PedidoPostgresTest {
         assertEquals(cajero.getId(), leido.getUsuario().getId());
         assertEquals(3, stock(cafe));
         assertEquals(2, stock(sandwich));
+    }
+
+    @Test
+    void totalFueraDeRangoRevierteLaCreacionYLaAdicion() {
+        cafe.setPrecio(new BigDecimal("50000000"));
+        productoRepository.update(cafe);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> pedidos.crearPedido(cajero, Map.of(cafe.getId(), 2)));
+        assertEquals(5, stock(cafe));
+
+        Pedido pedido = pedidos.crearPedido(cajero, Map.of(cafe.getId(), 1));
+        assertThrows(IllegalArgumentException.class,
+                () -> pedidos.agregarProductos(pedido.getId(), Map.of(cafe.getId(), 1)));
+
+        Pedido guardado = pedidos.buscarPedido(pedido.getId());
+        assertEquals(1, detalle(guardado, cafe).getCantidad());
+        assertEquals(new BigDecimal("50000000.00"), guardado.getTotal());
+        assertEquals(4, stock(cafe));
+    }
+
+    @Test
+    void agregarNoDesbordaLaCantidadAcumuladaTrasReponerStock() {
+        cafe.setPrecio(BigDecimal.ZERO);
+        cafe.setStock(Integer.MAX_VALUE);
+        productoRepository.update(cafe);
+        Pedido pedido = pedidos.crearPedido(cajero, Map.of(cafe.getId(), Integer.MAX_VALUE));
+        productos.actualizarStock(cafe.getId(), 1);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> pedidos.agregarProductos(pedido.getId(), Map.of(cafe.getId(), 1)));
+
+        assertEquals(Integer.MAX_VALUE, detalle(pedidos.buscarPedido(pedido.getId()), cafe).getCantidad());
+        assertEquals(1, stock(cafe));
+    }
+
+    @Test
+    void anularNoDesbordaElStockSiHuboUnaReposicion() {
+        Pedido pedido = pedidos.crearPedido(cajero, Map.of(cafe.getId(), 1));
+        productos.actualizarStock(cafe.getId(), Integer.MAX_VALUE);
+
+        assertThrows(IllegalArgumentException.class, () -> pedidos.anularPedido(pedido.getId()));
+        assertEquals(Integer.MAX_VALUE, stock(cafe));
+        assertEquals("PENDIENTE", pedidos.buscarPedido(pedido.getId()).getEstado());
     }
 
     @Test
@@ -159,5 +205,56 @@ class PedidoPostgresTest {
 
         assertThrows(IllegalArgumentException.class, () -> pedidos.anularPedido(pedido.getId()));
         assertEquals(4, stock(cafe));
+    }
+
+    @Test
+    void pedidoPagadoCuentaComoVentaYNoSePuedeAnularNiDevolverSuStock() {
+        Pedido creado = pedidos.crearPedido(cajero, Map.of(cafe.getId(), 2));
+        // El esquema permite PAGADO aunque la interfaz termina en ENTREGADO.
+        pedidoRepository.enTransaccion(tx -> {
+            Pedido pedido = tx.bloquearPedido(creado.getId());
+            pedido.setEstado("PAGADO");
+            return pedido;
+        });
+
+        assertThrows(IllegalArgumentException.class, () -> pedidos.anularPedido(creado.getId()));
+        assertEquals("PAGADO", pedidos.buscarPedido(creado.getId()).getEstado());
+        assertEquals(3, stock(cafe));
+        assertTrue(apareceEnVentas(creado));
+    }
+
+    @Test
+    void elPedidoSoloApareceEnVentasAlCompletarLaEntrega() {
+        Pedido pedido = pedidos.crearPedido(cajero, Map.of(cafe.getId(), 1));
+        assertFalse(apareceEnVentas(pedido));
+        pedidos.avanzarEstado(pedido.getId(), new TransicionBarista());
+        assertFalse(apareceEnVentas(pedido));
+        pedidos.avanzarEstado(pedido.getId(), new TransicionBarista());
+        assertFalse(apareceEnVentas(pedido));
+        pedidos.avanzarEstado(pedido.getId(), new TransicionCajero());
+        assertTrue(apareceEnVentas(pedido));
+    }
+
+    private boolean apareceEnVentas(Pedido pedido) {
+        LocalDate fecha = pedido.getFecha().toLocalDate();
+        return pedidos.filtrarVentas(fecha, fecha).stream().anyMatch(p -> p.getId().equals(pedido.getId()));
+    }
+
+    @Test
+    void baristaPreparaHastaListoYCajeroEntrega() {
+        Pedido pedido = pedidos.crearPedido(cajero, Map.of(cafe.getId(), 1));
+        ReglaTransicionEstado reglaCajero = new TransicionCajero();
+        ReglaTransicionEstado reglaBarista = new TransicionBarista();
+
+        // El cajero no puede pasar un pedido pendiente a en preparación
+        assertThrows(IllegalArgumentException.class, () -> pedidos.avanzarEstado(pedido.getId(), reglaCajero));
+
+        // El barista prepara hasta LISTO, pero no puede entregar
+        assertEquals("EN_PREPARACION", pedidos.avanzarEstado(pedido.getId(), reglaBarista).getEstado());
+        assertEquals("LISTO", pedidos.avanzarEstado(pedido.getId(), reglaBarista).getEstado());
+        assertThrows(IllegalArgumentException.class, () -> pedidos.avanzarEstado(pedido.getId(), reglaBarista));
+
+        // El cajero entrega cuando ya está LISTO
+        assertEquals("ENTREGADO", pedidos.avanzarEstado(pedido.getId(), reglaCajero).getEstado());
     }
 }

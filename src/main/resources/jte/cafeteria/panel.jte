@@ -1,6 +1,8 @@
 @import cl.ucn.app.model.Categoria
+@import cl.ucn.app.model.DetallePedido
 @import cl.ucn.app.model.Pedido
 @import cl.ucn.app.model.Producto
+@import cl.ucn.app.service.ReglaTransicionEstado
 @import java.math.BigDecimal
 @import java.time.format.DateTimeFormatter
 @import java.util.List
@@ -15,6 +17,7 @@
 @param boolean puedePedidos = false
 @param boolean puedeEstado = false
 @param boolean puedeVentas = false
+@param ReglaTransicionEstado reglaEstado
 @param List<Categoria> categorias
 @param List<Producto> productos
 @param List<Pedido> pedidos
@@ -68,7 +71,7 @@ content = @`
             <div class="info-card">
                 <span class="caf-kpi-label">Pedidos Activos</span>
                 <div class="caf-kpi-value">
-                    ${pedidos.stream().filter(p -> !"ENTREGADO".equals(p.getEstado()) && !"ANULADO".equals(p.getEstado())).count()}
+                    ${pedidos.stream().filter(p -> !p.estaFinalizado()).count()}
                 </div>
             </div>
             <div class="info-card">
@@ -113,7 +116,7 @@ content = @`
                                             <input type="number"
                                                    name="cantidad"
                                                    class="caf-input caf-input-qty inp-cant-pedido"
-                                                   data-precio="${p.getPrecio().toPlainString()}"
+                                                   data-centavos="${p.getPrecio().movePointRight(2).longValueExact()}"
                                                    min="0"
                                                    max="${p.getStock()}"
                                                    value="0"
@@ -147,6 +150,7 @@ content = @`
                                 <th>N°</th>
                                 <th>Fecha</th>
                                 <th>Usuario</th>
+                                <th>Productos</th>
                                 <th>Estado</th>
                                 <th>Total (CLP)</th>
                                 <th>Acciones</th>
@@ -159,6 +163,17 @@ content = @`
                                     <td>${pe.getFecha().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))}</td>
                                     <td>@if(pe.getUsuario() != null)${pe.getUsuario().getNombre()}@else - @endif</td>
                                     <td>
+                                        @if(pe.getDetalles() != null && !pe.getDetalles().isEmpty())
+                                            <ul class="caf-detalles-list">
+                                                @for(DetallePedido d : pe.getDetalles())
+                                                    <li>${d.getCantidad()}x ${d.getProducto().getNombre()} ($${d.getPrecioRegistrado().toPlainString()})</li>
+                                                @endfor
+                                            </ul>
+                                        @else
+                                            <span class="caf-muted">Sin detalle</span>
+                                        @endif
+                                    </td>
+                                    <td>
                                         <span class="badge-estado estado-${pe.getEstado().toLowerCase()}">
                                             ${pe.getEstado().replace("_", " ")}
                                         </span>
@@ -166,7 +181,7 @@ content = @`
                                     <td><strong>$${pe.getTotal().toPlainString()}</strong></td>
                                     <td>
                                         <div class="caf-actions-group">
-                                            @if(puedeEstado && !pe.getEstado().equals("ENTREGADO") && !pe.getEstado().equals("ANULADO"))
+                                            @if(reglaEstado != null && reglaEstado.puedeAvanzar(pe.getEstado()))
                                                 <form method="post" action="/cafeteria/pedidos/${pe.getId()}/avanzar" class="caf-inline">
                                                     <button type="submit" class="caf-btn caf-btn-sm caf-btn-info">
                                                         @if(pe.getEstado().equals("PENDIENTE"))
@@ -194,14 +209,14 @@ content = @`
                                                 </form>
                                             @endif
 
-                                            @if(puedePedidos && !pe.getEstado().equals("ENTREGADO") && !pe.getEstado().equals("ANULADO"))
+                                            @if(puedePedidos && !pe.estaFinalizado())
                                                 <form method="post" action="/cafeteria/pedidos/${pe.getId()}/anular" class="caf-inline"
                                                       onsubmit="return confirm('¿Seguro que desea anular el pedido #${pe.getId()}?');">
                                                     <button type="submit" class="caf-btn caf-btn-sm caf-btn-danger">Anular</button>
                                                 </form>
                                             @endif
 
-                                            @if(pe.getEstado().equals("ENTREGADO") || pe.getEstado().equals("ANULADO"))
+                                            @if(pe.estaFinalizado())
                                                 <span class="caf-muted">Finalizado</span>
                                             @endif
                                         </div>
@@ -293,7 +308,7 @@ content = @`
                     <h3>Registrar nuevo producto</h3>
                     <form method="post" action="/cafeteria/productos" class="caf-inline">
                         <input type="text" name="nombre" placeholder="Nombre del producto" class="caf-input" required>
-                        <input type="number" name="precio" min="0" step="0.01" placeholder="Precio" class="caf-input" required>
+                        <input type="number" name="precio" min="0" max="99999999.99" step="0.01" placeholder="Precio" class="caf-input" required>
                         <input type="number" name="stock" min="0" placeholder="Stock inicial" class="caf-input caf-input-qty" required>
                         <select name="categoriaId" class="caf-select" required>
                             <option value="">-- Categoría --</option>
@@ -311,6 +326,7 @@ content = @`
         @if(puedeVentas)
             <div id="sec-ventas" class="caf-card">
                 <h2>Ventas por rango de fechas</h2>
+                <p class="caf-muted">Solo se incluyen pedidos entregados o pagados, según la fecha de creación del pedido.</p>
                 <form method="get" action="/cafeteria/ventas" class="caf-inline">
                     <label>Desde <input type="date" name="desde" value="${desde}" class="caf-input" required></label>
                     <label>Hasta <input type="date" name="hasta" value="${hasta}" class="caf-input" required></label>
@@ -359,20 +375,28 @@ content = @`
         @endif
     </section>
 
-    <script>
-        $(function () {
-            $('.inp-cant-pedido').on('input change', function () {
-                let total = 0;
-                $('.inp-cant-pedido').each(function () {
-                    const precio = parseFloat($(this).data('precio')) || 0;
-                    const cant = parseInt($(this).val(), 10) || 0;
-                    if (cant > 0) {
-                        total += precio * cant;
+    @if(puedePedidos)
+        <script>
+            const formulario = document.getElementById('form-crear-pedido');
+            const estimado = document.getElementById('total-estimado-pedido');
+
+            function actualizarTotal() {
+                let centavos = 0;
+                for (const campo of formulario.querySelectorAll('.inp-cant-pedido')) {
+                    if (!campo.validity.valid) {
+                        estimado.textContent = 'Revise las cantidades';
+                        return;
                     }
-                });
-                $('#total-estimado-pedido').text('$' + total.toFixed(2));
-            });
-        });
-    </script>
+                    centavos += Number(campo.dataset.centavos) * Number(campo.value);
+                }
+                estimado.textContent = centavos > 9999999999
+                    ? 'El total supera el máximo permitido'
+                    : '$' + (centavos / 100).toFixed(2);
+            }
+
+            formulario.addEventListener('input', actualizarTotal);
+            actualizarTotal();
+        </script>
+    @endif
 `
 )

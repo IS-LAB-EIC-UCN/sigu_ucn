@@ -8,8 +8,9 @@ import jakarta.persistence.TypedQuery;
 
 import java.util.List;
 
-public class CategoriaRepository {
+public class CategoriaRepository implements ICategoriaRepository {
 
+    @Override
     public void save(Categoria categoria) {
         EntityManager em = JPAUtil.getEntityManager();
         try {
@@ -55,8 +56,7 @@ public class CategoriaRepository {
         try {
             TypedQuery<Categoria> query = em.createQuery(
                     "SELECT c FROM Categoria c ORDER BY c.nombre ASC",
-                    Categoria.class
-            );
+                    Categoria.class);
             return query.getResultList();
         } finally {
             em.close();
